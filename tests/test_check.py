@@ -160,7 +160,7 @@ class UrlAndPagesTests(unittest.TestCase):
     # A URL has no folder, so the working directory stands in for it. Pages need the browser.
     def setUp(self):
         import os
-        self.dir = Path(tempfile.mkdtemp())
+        self.dir = Path(tempfile.mkdtemp()).resolve()
         self.old_cwd = os.getcwd()
         os.chdir(self.dir)
 
@@ -178,6 +178,21 @@ class UrlAndPagesTests(unittest.TestCase):
     def test_pages_need_render(self):
         with self.assertRaises(ValueError):
             run_check(EXAMPLE / "after.html", pages=["/pricing"])
+
+    def test_markdown_format(self):
+        shutil.copy(EXAMPLE / "after.html", self.dir / "index.html")
+        shutil.copy(EXAMPLE / "handmade.system.json", self.dir / "handmade.system.json")
+        result = run_check(self.dir)
+        md = result.markdown()
+        self.assertIn("## handmade check: PASS", md)
+        self.assertIn("**AI defaults:** ok", md)
+        self.assertIn("| fonts |", md)
+        from handmade.cli import main
+        import contextlib, io
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(main(["check", str(self.dir), "--format", "md"]), 0)
+        self.assertIn("## handmade check: PASS", out.getvalue())
 
     def test_summary_never_claims_a_system_that_was_not_checked(self):
         shutil.copy(EXAMPLE / "after.html", self.dir / "index.html")

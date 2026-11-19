@@ -42,6 +42,8 @@ class DomainTests(unittest.TestCase):
         self.assertEqual(detect_domain("landing page for my bakery").name, "food")
         self.assertEqual(detect_domain("clinic records dashboard").name, "health")
         self.assertEqual(detect_domain("sacco signup form").name, "finance")
+        self.assertEqual(detect_domain("landing page for a clean water NGO in Machakos").name, "nonprofit")
+        self.assertEqual(detect_domain("donation page for a wildlife charity foundation").name, "nonprofit")
 
     def test_the_trade_beats_the_word_shop(self):
         self.assertEqual(detect_domain("booking page for a barber shop").name, "hospitality")

@@ -107,7 +107,7 @@ def cmd_scan(args) -> int:
         return 2
     if args.format == "json":
         print(json.dumps(report.to_dict(), indent=2))
-    elif args.format == "md":
+    elif args.format in ("md", "markdown"):
         print(render_markdown(report))
     elif args.format == "github":
         print(render_github(report))
@@ -253,6 +253,8 @@ def cmd_check(args) -> int:
         return 2
     if args.format == "json":
         print(json.dumps(result.to_dict(), indent=2))
+    elif args.format in ("md", "markdown"):
+        print(result.markdown())
     elif args.format == "github":
         print(render_github(result.report))
         if result.conformance:
@@ -344,7 +346,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("scan", help="find AI design tells in a folder or file")
     p.add_argument("path", nargs="?", default=".")
-    p.add_argument("--format", choices=["text", "json", "md", "github"], default="text")
+    p.add_argument("--format", choices=["text", "json", "md", "markdown", "github"], default="text")
     p.add_argument("--fail-under", type=int, help="exit 1 if the score is below this (for CI)")
     p.add_argument("--ignore", help="comma-separated tell IDs or categories to skip")
     p.add_argument("-v", "--verbose", action="store_true", help="show every location")
@@ -374,7 +376,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--render", action="store_true", help="check the rendered page in headless Chrome")
     p.add_argument("--page", action="append", default=[], metavar="PATH_OR_URL",
                    help="with --render: another page of the same app to check, such as /pricing (repeatable)")
-    p.add_argument("--format", choices=["text", "json", "github"], default="text")
+    p.add_argument("--format", choices=["text", "json", "md", "markdown", "github"], default="text")
     p.set_defaults(func=cmd_check)
 
     p = sub.add_parser("tells", help="list every tell the scanner knows")

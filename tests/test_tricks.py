@@ -23,6 +23,7 @@ EXPECTED = {
     "font-variants": {"type.generic-font"},
     "named-and-upper": {"color.indigo-accent"},
     "blade-class-directive": {"color.indigo-accent", "color.purple-gradient"},
+    "svelte-class-directive": {"color.indigo-accent"},
 }
 
 

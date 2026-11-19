@@ -106,6 +106,69 @@ class CheckResult:
             lines.append("NOT DONE. Fix every FAIL above, then run handmade check again.")
         return "\n".join(lines)
 
+    def markdown(self, max_items: int = 12) -> str:
+        tells = by_id()
+        status = "PASS" if self.passed else "FAIL"
+        lines = [f"## handmade check: {status}", ""]
+        if len(self.pages) > 1:
+            lines.append(f"Checked {len(self.pages)} pages: " + ", ".join(self.pages))
+            lines.append("")
+        hard = sorted({tells[f.tell].title for f in self.report.findings if f.tell in HARD_TELLS})
+        mark = "ok" if self.report.score >= self.min_score and not hard else "FAIL"
+        lines.append(f"**AI defaults:** {mark} (score {self.report.score}/100, {self.report.verdict}; "
+                     f"needs {self.min_score} and no signature defaults)")
+        if hard:
+            lines.append(f"> **Signature AI defaults found (each one fails the check):** {', '.join(hard)}")
+            lines.append("")
+        if self.report.findings:
+            lines.extend(["", "| Tell | Where | Detail | Fix |", "|---|---|---|---|"])
+            shown = 0
+            for f in sorted(self.report.findings, key=lambda f: -tells[f.tell].weight):
+                if shown >= max_items:
+                    lines.append(f"| ... | ... | *{len(self.report.findings) - shown} more, run `handmade scan -v`* | |")
+                    break
+                where = f"`{f.file}:{f.line}`" if f.line else f"`{f.file}`"
+                lines.append(f"| {tells[f.tell].title} | {where} | {f.detail.replace('|', '/')} | {tells[f.tell].fix.replace('|', '/')} |")
+                shown += 1
+            lines.append("")
+        if self.conformance is None:
+            lines.append("**Design system:** skipped (no `handmade.system.json` found, so only AI defaults were checked).")
+            if self.is_url:
+                lines.append("> For a URL, run the check from the project folder or pass `--system handmade.system.json`.")
+            else:
+                lines.append("> Create one with: `handmade prompt \"...\" --save-system handmade.system.json`")
+        else:
+            lines.append(f"**Design system:** `{self.system_path}`")
+            lines.extend(["", "| Category | Conformance | Values checked | Threshold | Status |",
+                          "|---|---|---|---|---|"])
+            for cat, need in PASS_THRESHOLDS.items():
+                pct = self.conformance.percent(cat)
+                seen = self.conformance.seen.get(cat, 0)
+                hard_here = [o for o in self.conformance.hard_offenders if o.category == cat]
+                cat_mark = "ok" if pct >= need and not hard_here else "FAIL"
+                extra = " *(strict)*" if hard_here else ""
+                lines.append(f"| {cat} | {pct}% | {seen} | {need}%{extra} | {cat_mark} |")
+            if self.conformance.offenders:
+                lines.extend(["", "#### Off-System Values", "", "| Category | Value | Location |",
+                              "|---|---|---|"])
+                for o in self.conformance.offenders[:max_items]:
+                    where = f"`{o.file}:{o.line}`" if o.line else f"`{o.file}`"
+                    times = f" (x{o.count})" if o.count > 1 else ""
+                    lines.append(f"| {o.category} | `{o.value}`{times} | {where} |")
+                if len(self.conformance.offenders) > max_items:
+                    lines.append(f"| ... | *{len(self.conformance.offenders) - max_items} more* | ... |")
+        lines.append("")
+        if self.passed and self.conformance is None:
+            lines.append("**Done:** No AI defaults above the threshold. The design system was not checked.")
+        elif self.passed:
+            lines.append("**Done:** No AI defaults above the threshold and everything comes from the design system.")
+        if self.passed:
+            if self.report.findings:
+                lines.append("*Notes are listed above. They do not block a PASS, but fix them if you can.*")
+        else:
+            lines.append("**NOT DONE.** Fix every FAIL above, then run `handmade check` again.")
+        return "\n".join(lines)
+
 
 def system_for(path: str | Path, system_path: str | Path | None = None) -> Path | None:
     # The design system to check against. A URL has no folder, so the working directory stands in for it.

@@ -29,6 +29,9 @@ CLASS_ATTR = re.compile(
     r"""\s*=\s*\{?\s*(?P<q>["'`])(?P<v>.*?)(?P=q)""",
     re.S,
 )
+SVELTE_CLASS = re.compile(
+    r"""(?<![\w:-])class:(?!list\b)(?P<cls>[a-zA-Z0-9_\-\/\[\]#%\.:]+?)(?=\s*=\s*\{|\s*\/?>|\s+|$)""",
+)
 CLASS_CALL = re.compile(r"(?:\b(?:cn|clsx|cva|twMerge|twJoin|classnames|classNames|cx|tv)|@class)\s*\(")
 APPLY = re.compile(r"@apply\s+([^;}]+)")
 STRING_LIT = re.compile(r"""(["'`])((?:\\.|(?!\1).)*?)\1""", re.S)
@@ -106,6 +109,10 @@ def _elements(doc: Doc) -> list[tuple[int, frozenset[str]]]:
             toks = _clean_tokens(m.group("v"))
             if toks:
                 found.append((doc.line(m.start("v")), frozenset(toks)))
+        for m in SVELTE_CLASS.finditer(doc.text):
+            toks = _clean_tokens(m.group("cls"))
+            if toks:
+                found.append((doc.line(m.start("cls")), frozenset(toks)))
         for m in CLASS_CALL.finditer(doc.text):
             start = m.end() - 1
             end = _matching_paren(doc.text, start)

@@ -218,6 +218,10 @@ class RealProjectLessonsTests(unittest.TestCase):
         html = '<div class="z-50 rounded-md border p-4 outline-none data-[state=open]:animate-in">Menu</div>'
         self.assertNotIn("a11y.focus-removed", tells_in(self.write("popover.tsx", "export const P = () => (" + html + ")")))
 
+    def test_svelte_class_directive_extracted(self):
+        svelte = '<button class:bg-indigo-600={active} class:text-white class:rounded-lg>Action</button>'
+        self.assertIn("color.indigo-accent", tells_in(self.write("Button.svelte", svelte)))
+
 
 class CliTests(unittest.TestCase):
     def run_cli(self, *args: str) -> tuple[int, str]:

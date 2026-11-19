@@ -94,13 +94,19 @@ DOMAINS: tuple[Domain, ...] = (
             ("data", "Which numbers matter most?", "price per kg by market and the change from last week"),
             ("access", "How do they get online?", "basic Android phones, often on 3G")),
            "smallholder farmers on basic phones, extension officers"),
+    Domain("nonprofit", ("nonprofit", "ngo", "charity", "foundation", "initiative", "cbo", "community", "donation", "volunteer"),
+           (("cause", "What is the mission or cause, in one clear sentence?", "clean water for schools in Machakos county"),
+            ("proof", "What real impact can the page show: numbers, completed projects or stories?",
+             "14 boreholes drilled, 4,200 students with daily water"),
+            ("action", "What is the primary action visitors should take?", "donate via M-Pesa or sign up as a volunteer")),
+           "individual donors on phones, corporate CSR managers, volunteers looking to help"),
 )
 
 GENERIC_DOMAIN = Domain("general", (), (("goal", "What should a person be able to do on this screen?", "book an appointment"),), "")
 
 
 # Words that say little about the trade: a "barber shop" is a barber before it is a shop.
-WEAK_WORDS = {"shop", "store", "app", "tool", "platform", "public", "software", "kiosk"}
+WEAK_WORDS = {"shop", "store", "app", "tool", "platform", "public", "software", "kiosk", "community"}
 
 
 def detect_domain(text: str) -> Domain:
@@ -328,6 +334,7 @@ QUESTION_LABELS = {
     "program": "Program", "join": "How to join", "work": "Projects to show", "role": "Target role",
     "contact": "Contact", "topic": "Topic", "format": "Features needed", "reading": "Where people read it",
     "offer": "What is offered", "booking": "How people book", "access": "How people get online",
+    "cause": "Mission or cause", "action": "Primary action",
 }
 
 

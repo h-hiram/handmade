@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+**Fixed**
+
+- macOS symlink path mismatch in `UrlAndPagesTests` where `/var` vs `/private/var` caused test failure.
+
+**Added**
+
+- Svelte `class:` directive extraction (both `class:name={value}` and shorthand `class:name`) in `src/handmade/extract.py`, with unit tests and a red-team trick fixture `tests/fixtures/tricks/svelte-class-directive`.
+- `nonprofit` domain in `src/handmade/brief.py` covering missions, impact metrics and proof, and primary actions.
+- `--format md` and `--format markdown` output for `handmade check` with GitHub-flavored markdown tables for pull requests and CI reports.
+
 ## 0.3.2
 
 Bug fixes for 0.3.1. Nothing new to learn, except `--page`.

@@ -33,11 +33,11 @@ Small, clear tasks for a first pull request. Each one should take an evening or 
 
 - Add a tell for "every button has the same icon on the left".
 - Add a tell for `animate-bounce` on call to action buttons.
-- Add Svelte `class:` directive support to the extractor, with a test.
-- Add questions for a "nonprofit" domain in `brief.py`.
-- Add `--format md` to `handmade check`, for pasting into pull requests.
+- [x] Add Svelte `class:` directive support to the extractor, with a test.
+- [x] Add questions for a "nonprofit" domain in `brief.py`.
+- [x] Add `--format md` to `handmade check`, for pasting into pull requests.
 - Translate the README introduction into Swahili.
-- Add a `tests/fixtures/tricks/` case you found in a real AI-built page.
+- [x] Add a `tests/fixtures/tricks/` case you found in a real AI-built page.
 
 ## How releases work
 
