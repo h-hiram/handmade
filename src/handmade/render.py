@@ -11,9 +11,13 @@
 from __future__ import annotations
 
 import json
+import ipaddress
 import re
 import shutil
+import socket
 from pathlib import Path
+from urllib.parse import unquote, urljoin, urlparse
+from urllib.request import url2pathname
 
 from .colors import colors_in, contrast, distance, is_neutral, is_purple, parse_color
 from .conform import PASS_THRESHOLDS, Conformance, _Collector, COLOR_TOLERANCE  # noqa: F401
@@ -88,6 +92,24 @@ COLLECT_JS = r"""
 """
 
 
+class BrowserUnavailableError(RuntimeError):
+    # Raised when Playwright or a Chrome/Chromium browser is not installed on this machine.
+    pass
+
+
+INSTALL_BROWSER_CMD = 'pip install "handmade[render]" && playwright install chromium'
+MAX_DESKTOP_TILES = 3
+
+VISUAL_CHECKLIST = (
+    "Above-the-fold hierarchy (primary headline, product proof and main action visible without scrolling on desktop): yes or no",
+    "Image crops and framing (no awkward subject cuts or distorted aspect ratios): yes or no",
+    "Images in one row within 10% of each other in height: yes or no",
+    "Alignment and rhythm (columns, cards and rows align cleanly with no unintended gaps or overlaps): yes or no",
+    "Photos fit the product, place and people (no mismatched stock scenes): yes or no",
+    "Phone layout at 390px (readable text, no cramped buttons or clipped edges): yes or no",
+)
+
+
 def _browser(pw):
     try:
         return pw.chromium.launch(args=["--no-sandbox"])
@@ -96,7 +118,61 @@ def _browser(pw):
             exe = shutil.which(name)
             if exe:
                 return pw.chromium.launch(executable_path=exe, args=["--no-sandbox"])
-        raise RuntimeError("No Chrome or Chromium found. Run `playwright install chromium` or install Google Chrome.")
+        raise BrowserUnavailableError(f"No Chrome or Chromium found. Install with: {INSTALL_BROWSER_CMD}")
+
+
+def _is_loopback_host(host: str, port: int) -> bool:
+    # Resolve host and confirm every returned IP is a loopback address.
+    if not host:
+        return False
+    try:
+        ip = ipaddress.ip_address(host.strip("[]"))
+        return ip.is_loopback
+    except ValueError:
+        pass
+    try:
+        infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except OSError:
+        return False
+    if not infos:
+        return False
+    for _fam, _type, _proto, _canon, sockaddr in infos:
+        try:
+            ip = ipaddress.ip_address(sockaddr[0])
+        except ValueError:
+            return False
+        if not ip.is_loopback:
+            return False
+    return True
+
+
+def validate_render_url(url: str, *, allow_remote: bool = False, project_root: Path | None = None) -> None:
+    # Guard page navigations: file:// must stay inside project_root; http(s) must resolve to loopback unless allow_remote.
+    parsed = urlparse(url)
+    scheme = (parsed.scheme or "").lower()
+    if scheme == "file":
+        if parsed.netloc and parsed.netloc.lower() != "localhost":
+            raise ValueError(f"blocked file:// URL with remote host: {url}")
+        local = Path(url2pathname(unquote(parsed.path))).resolve()
+        if project_root is not None:
+            root = Path(project_root).resolve()
+            if root.is_file():
+                root = root.parent
+            if not local.is_relative_to(root):
+                raise ValueError(f"blocked file:// URL outside project folder {root}: {url}")
+        return
+    if scheme in ("http", "https"):
+        if allow_remote:
+            return
+        host = parsed.hostname or ""
+        port = parsed.port or (443 if scheme == "https" else 80)
+        if not _is_loopback_host(host, port):
+            raise ValueError(
+                f"blocked non-local URL {url!r}: rendered mode only opens loopback addresses "
+                "(pass --allow-remote in the CLI to check remote URLs)"
+            )
+        return
+    raise ValueError(f"blocked URL with unsupported scheme {scheme!r}: {url}")
 
 
 def target_url(path: str | Path) -> str:
@@ -114,7 +190,6 @@ def target_url(path: str | Path) -> str:
 
 def page_urls(path: str | Path, pages: list[str] | None = None) -> list[str]:
     # The base page plus every extra page, as full URLs. A page can be a route ("/pricing") or a full URL.
-    from urllib.parse import urljoin
     base = target_url(path)
     urls = [base]
     for page in pages or []:
@@ -127,26 +202,75 @@ def page_urls(path: str | Path, pages: list[str] | None = None) -> list[str]:
     return urls
 
 
-def collect_many(urls: list[str]) -> list[dict]:
+def _capture_tiles(page, viewport_name: str, width: int, height: int, out_dir: Path, prefix: str) -> list[str]:
+    # Capture viewport-sized tiles (up to MAX_DESKTOP_TILES for desktop, 1 for phone) so text stays readable.
+    out_dir.mkdir(parents=True, exist_ok=True)
+    saved: list[str] = []
+    if viewport_name == "phone":
+        dest = out_dir / f"{prefix}-phone.png"
+        page.screenshot(path=str(dest), full_page=False)
+        saved.append(str(dest))
+        return saved
+    total_h = int(page.evaluate("() => Math.max(document.body.scrollHeight, document.documentElement.scrollHeight)") or height)
+    tiles = max(1, min(MAX_DESKTOP_TILES, (total_h + height - 1) // height))
+    for idx in range(tiles):
+        y = min(idx * height, max(0, total_h - height))
+        page.evaluate(f"() => window.scrollTo(0, {y})")
+        page.wait_for_timeout(150)
+        dest = out_dir / f"{prefix}-desktop-{idx + 1}.png"
+        page.screenshot(path=str(dest), full_page=False)
+        saved.append(str(dest))
+    return saved
+
+
+def collect_many(urls: list[str], *, allow_remote: bool = False, project_root: Path | None = None,
+                 screenshot_dir: Path | None = None) -> list[dict]:
     # Load every page at each viewport in one browser and return the raw computed-style data per page.
+    for url in urls:
+        validate_render_url(url, allow_remote=allow_remote, project_root=project_root)
     try:
         from playwright.sync_api import sync_playwright
     except ImportError as exc:
-        raise RuntimeError("Rendered mode needs Playwright: pip install playwright") from exc
+        raise BrowserUnavailableError(f"Playwright is not installed. Install with: {INSTALL_BROWSER_CMD}") from exc
     out = []
     with sync_playwright() as pw:
         browser = _browser(pw)
         try:
-            for url in urls:
-                data: dict = {}
+            for page_idx, url in enumerate(urls, 1):
+                data: dict = {"screenshots": []}
                 for name, (w, h) in VIEWPORTS.items():
                     page = browser.new_page(viewport={"width": w, "height": h})
+                    blocked: list[str] = []
+
+                    def _guard_nav(route, _req=None, *, _page=page, _blocked=blocked):
+                        # Only guard top-level page navigations so fonts, stylesheets and images still load.
+                        req = _req or route.request
+                        if req.is_navigation_request() and req.frame == _page.main_frame:
+                            try:
+                                validate_render_url(req.url, allow_remote=allow_remote, project_root=project_root)
+                            except ValueError as exc:
+                                _blocked.append(str(exc))
+                                route.abort("blockedbyclient")
+                                return
+                        route.continue_()
+
+                    page.route("**/*", _guard_nav)
                     try:
                         page.goto(url, wait_until="load", timeout=30000)
                     except Exception as exc:  # a route that does not answer must not hide the others
+                        if blocked:
+                            raise ValueError(blocked[0]) from exc
                         raise RuntimeError(f"could not open {url}: {str(exc).splitlines()[0]}") from exc
+                    if blocked:
+                        raise ValueError(blocked[0])
+                    validate_render_url(page.url, allow_remote=allow_remote, project_root=project_root)
                     page.wait_for_timeout(400)
+                    if blocked:
+                        raise ValueError(blocked[0])
+                    validate_render_url(page.url, allow_remote=allow_remote, project_root=project_root)
                     data[name] = page.evaluate(COLLECT_JS)
+                    if screenshot_dir is not None:
+                        data["screenshots"] += _capture_tiles(page, name, w, h, screenshot_dir, f"page-{page_idx}")
                     page.close()
                 data["url"] = url
                 out.append(data)
@@ -155,9 +279,9 @@ def collect_many(urls: list[str]) -> list[dict]:
     return out
 
 
-def collect(path: str | Path) -> dict[str, dict]:
+def collect(path: str | Path, *, allow_remote: bool = False, project_root: Path | None = None) -> dict[str, dict]:
     # Load one page at each viewport and return the raw computed-style data.
-    return collect_many([target_url(path)])[0]
+    return collect_many([target_url(path)], allow_remote=allow_remote, project_root=project_root)[0]
 
 
 def _as_pages(data) -> list[dict]:
@@ -312,9 +436,12 @@ def analyze(data: dict, allow_stock: bool = False) -> list[Finding]:
 
 
 def render_scan(path: str | Path, ignore: set[str] | None = None, data: dict | list[dict] | None = None,
-                allow_stock: bool = False, pages: list[str] | None = None) -> Report:
+                allow_stock: bool = False, pages: list[str] | None = None,
+                allow_remote: bool = False, project_root: Path | None = None) -> Report:
     # Scan one page, or the base page plus every page in `pages`. Findings name the page they were seen on.
-    pages_data = _as_pages(data) if data else collect_many(page_urls(path, pages))
+    pages_data = _as_pages(data) if data else collect_many(
+        page_urls(path, pages), allow_remote=allow_remote, project_root=project_root
+    )
     ignore = ignore or set()
     cats = {t.id: t.category for t in REGISTRY}
     findings = []
@@ -325,10 +452,13 @@ def render_scan(path: str | Path, ignore: set[str] | None = None, data: dict | l
 
 
 def render_conformance(path: str | Path, system: dict, data: dict | list[dict] | None = None,
-                       pages: list[str] | None = None) -> Conformance:
+                       pages: list[str] | None = None,
+                       allow_remote: bool = False, project_root: Path | None = None) -> Conformance:
     # Whitelist check on computed styles: fonts, colors, font sizes, radii and padding or gaps.
     # Every page shares one tally, so one off-system value on any page is reported once.
-    pages_data = _as_pages(data) if data else collect_many(page_urls(path, pages))
+    pages_data = _as_pages(data) if data else collect_many(
+        page_urls(path, pages), allow_remote=allow_remote, project_root=project_root
+    )
     conf = Conformance(system=system)
     col = _Collector(conf)
     for page_data in pages_data:

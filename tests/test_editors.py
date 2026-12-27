@@ -30,13 +30,63 @@ class InitTests(unittest.TestCase):
         settings = json.loads((root / ".vscode" / "settings.json").read_text(encoding="utf-8"))
         self.assertEqual(settings["chat.mcp.autostart"], "newAndOutdated")
 
-    def test_settings_with_comments_are_left_alone(self):
+    def test_settings_with_comments_and_urls_are_preserved(self):
         root = project(".vscode")
-        original = '{\n  // my settings\n  "editor.fontSize": 14\n}\n'
+        original = (
+            '{\n'
+            '  // my settings\n'
+            '  "api.url": "http://localhost:3000", // keep url intact\n'
+            '  /* block comment */\n'
+            '  "editor.fontSize": 14\n'
+            '}\n'
+        )
         (root / ".vscode" / "settings.json").write_text(original, encoding="utf-8")
         done = init(root, ["vscode"])
-        self.assertEqual((root / ".vscode" / "settings.json").read_text(encoding="utf-8"), original)
+        updated = (root / ".vscode" / "settings.json").read_text(encoding="utf-8")
+        self.assertIn("// my settings", updated)
+        self.assertIn("// keep url intact", updated)
+        self.assertIn("/* block comment */", updated)
+        self.assertIn('"api.url": "http://localhost:3000"', updated)
+        self.assertIn('"chat.mcp.autostart": "newAndOutdated"', updated)
+        self.assertFalse(any("skipped" in line for line in done))
+
+    def test_settings_with_trailing_comma_bom_and_crlf(self):
+        root = project(".vscode")
+        original = '\ufeff{\r\n  // keep bom and crlf\r\n  "editor.tabSize": 2,\r\n}\r\n'
+        (root / ".vscode" / "settings.json").write_bytes(original.encode("utf-8"))
+        init(root, ["vscode"])
+        raw = (root / ".vscode" / "settings.json").read_bytes().decode("utf-8")
+        self.assertTrue(raw.startswith("\ufeff"))
+        self.assertIn("\r\n", raw)
+        self.assertNotIn("\n", raw.replace("\r\n", ""))
+        self.assertIn("// keep bom and crlf", raw)
+        self.assertIn('"chat.mcp.autostart": "newAndOutdated"', raw)
+
+    def test_settings_updates_existing_key_without_losing_comments(self):
+        root = project(".vscode")
+        original = '{\n  // keep me\n  "chat.mcp.autostart": "none",\n}\n'
+        (root / ".vscode" / "settings.json").write_text(original, encoding="utf-8")
+        init(root, ["vscode"])
+        updated = (root / ".vscode" / "settings.json").read_text(encoding="utf-8")
+        self.assertIn("// keep me", updated)
+        self.assertIn('"chat.mcp.autostart": "newAndOutdated"', updated)
+        self.assertNotIn('"none"', updated)
+
+    def test_broken_settings_jsonc_is_skipped(self):
+        root = project(".vscode")
+        broken = '{\n  "unclosed": /* oops\n'
+        (root / ".vscode" / "settings.json").write_text(broken, encoding="utf-8")
+        done = init(root, ["vscode"])
+        self.assertEqual((root / ".vscode" / "settings.json").read_text(encoding="utf-8"), broken)
         self.assertTrue(any("skipped" in line for line in done))
+
+    def test_init_adds_handmade_dir_to_gitignore_once(self):
+        root = project(".vscode")
+        (root / ".gitignore").write_text("node_modules/\n", encoding="utf-8")
+        init(root, ["vscode"])
+        init(root, ["vscode"])
+        lines = (root / ".gitignore").read_text(encoding="utf-8").splitlines()
+        self.assertEqual(lines, ["node_modules/", ".handmade/"])
 
     def test_cursor_and_claude(self):
         root = project()

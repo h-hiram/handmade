@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import sys
 import traceback
@@ -32,7 +33,7 @@ _BRIEF_PROPS = {
     "allow": {"type": "string", "description": "Comma-separated deliberate brand choices the rules should keep, "
               "for example 'purple'. Only when the user confirms it is their brand."},
     "save_system_to": {"type": "string", "description": "Absolute path to write handmade.system.json "
-                       "(usually the project root). handmade_check reads it."},
+                       "inside project_path (or path). handmade_check reads it."},
 }
 
 # MCP tool annotations: hints that tell clients which tools only read and which can write files.
@@ -85,8 +86,18 @@ TOOLS = [
                 "request": {"type": "string", "description": "The user's UI request, in their words."},
                 "answers": {"type": "object", "description": "The user's answers to questions this tool asked, keyed by the question key. "
                             "Only answers the user actually gave. Never fill these in yourself."},
+                "assumptions": {"type": "object", "description": "Optional domain-specific assumptions proposed by the AI for "
+                                "'audience' and/or 'goal' when the user did not state them. Must contain no invented quantities, "
+                                "currencies or unverified claims; business facts must never be put here."},
+                "suggested_mood": {"type": "string", "enum": sorted(MOODS),
+                                   "description": "Optional mood picked by the AI from the fixed list when the user did not "
+                                                  "choose one. Precedence is saved system > user mood > suggested_mood > keywords > default."},
                 "proceed": {"type": "boolean", "description": "Write the brief even though facts are missing. "
-                            "Only when the user chose to skip the questions. Missing facts are then listed for you to leave as marked slots."},
+                            "Missing facts are then listed for you to leave as marked slots."},
+                "use_defaults": {"type": "boolean", "default": False,
+                                 "description": "Build immediately using labelled assumptions for missing audience/goal without asking."},
+                "interview": {"type": "boolean", "default": False,
+                              "description": "Ask the full set of domain and design questions before building."},
                 "fresh": {"type": "boolean", "description": "Ignore a saved handmade.system.json in project_path and start over."},
                 "project_path": {"type": "string", "description": "Absolute path of an existing project to reuse its fonts and colors."},
                 **_BRIEF_PROPS,
@@ -129,6 +140,8 @@ TOOLS = [
                 "path": {"type": "string", "description": "Absolute path to a folder or file or a URL when render is true."},
                 "system_path": {"type": "string", "description": "Absolute path of handmade.system.json. Found automatically if omitted."},
                 "render": {"type": "boolean", "default": False, "description": "Check the rendered page in headless Chrome."},
+                "review": {"type": "boolean", "default": False,
+                           "description": "With render: attach desktop and phone viewport PNGs for visual review even after the first PASS."},
                 "pages": {"type": "array", "items": {"type": "string"},
                           "description": "With render: more pages of the same app to check, as routes such as '/pricing' "
                                          "or full URLs. One result covers every page."},
@@ -159,13 +172,31 @@ def _brief(args: dict, request: str = "") -> Brief:
                  signature=args.get("signature") or "", intent=args.get("kind") or "", allow=allow)
 
 
-def _save(system, args: dict, facts=None) -> str:
+def validate_project_write(target: str | Path, project_root: Path | None) -> Path:
+    # Restrict MCP file writes to handmade.system.json or .handmade/ inside the tool's own project path.
+    if project_root is None:
+        raise ValueError("save_system_to requires project_path (or path) so handmade knows which project folder it may write inside.")
+    root = Path(project_root).expanduser().resolve()
+    if root.is_file():
+        root = root.parent
+    dest = Path(target).expanduser()
+    if dest.is_dir():
+        dest = dest / "handmade.system.json"
+    resolved = dest.resolve()
+    if not resolved.is_relative_to(root):
+        raise ValueError(f"refused to write outside project folder {root}: {resolved}")
+    rel = resolved.relative_to(root)
+    if rel.name != "handmade.system.json" and (not rel.parts or rel.parts[0] != ".handmade"):
+        raise ValueError(f"refused to write {rel}: handmade only writes handmade.system.json or files inside .handmade/")
+    return resolved
+
+
+def _save(system, args: dict, facts=None, project_root: Path | None = None) -> str:
     target = args.get("save_system_to")
     if not target:
         return ""
-    path = Path(target).expanduser()
-    if path.is_dir():
-        path = path / "handmade.system.json"
+    path = validate_project_write(target, project_root)
+    path.parent.mkdir(parents=True, exist_ok=True)
     data = system.to_dict()
     if facts is not None:
         data["brief"] = facts.to_dict()
@@ -184,8 +215,10 @@ def _need_path(args: dict, key: str = "path") -> Path:
 
 
 def _design_brief(args: dict) -> str:
-    # Ask first, write second. The AI relays the questions; this tool never guesses an answer.
-    from .brief import extract, normalize, questions_for_ai
+    # Hybrid defaults mode: build immediately when the product is known, using labelled assumptions for
+    # unstated audience/goal. Ask one question only when the product itself is unknown, or run the full
+    # interview when interview=true. Never invent business figures.
+    from .brief import apply_answers, default_assumptions, extract, normalize, questions_for_ai, validate_assumptions
     from .conform import find_system, load_system
     from .prompt import detect_intent, mood_with_reason
 
@@ -198,11 +231,13 @@ def _design_brief(args: dict) -> str:
         found = find_system(project)
         saved = load_system(found) if found else None
     facts = Facts.from_dict((saved or {}).get("brief", {}))
-    facts.values.update(extract(request))
+    incoming = dict(extract(request))
     for key in ("product", "audience", "reference", "signature", "mood"):
         if args.get(key):
-            facts.values[key] = str(args[key])
+            incoming[key] = str(args[key])
+    replaced = apply_answers(facts, incoming)
     follow_ups = []
+    valid_answers: dict[str, str] = {}
     for key, value in dict(args.get("answers") or {}).items():
         value = str(value).strip()
         if not value:
@@ -212,46 +247,88 @@ def _design_brief(args: dict) -> str:
             facts.vague[key] = value
             follow_ups.append(key)
         else:
-            facts.values[key] = value
-            facts.vague.pop(key, None)
+            valid_answers[key] = value
+    replaced += apply_answers(facts, valid_answers)
 
     intent = args.get("kind") or detect_intent(request, facts.get("product"))
     suggested, reason = mood_with_reason(" ".join([request, facts.get("product")]), intent)
     open_questions = [q for q in questions_for_ai(request, facts, intent, suggested) if q["key"] not in facts.vague]
-    required = [q for q in open_questions if q["required"]]
-    if (required or follow_ups) and not args.get("proceed"):
-        lines = ["NEEDS INPUT. Do not build yet and do not answer these yourself.",
-                 "Ask the user in one short, friendly message, in your own words. Mention what you already know. "
-                 "Then call handmade_design_brief again with the same request and their replies in `answers`, "
-                 "using the keys below. If the user wants to skip, call again with proceed=true.", ""]
-        if facts.values:
-            lines.append("Already known: " + "; ".join(f"{k}: {v}" for k, v in facts.values.items()))
-            lines.append("")
-        for key in follow_ups:
-            lines.append(f'- {key} (follow-up): the user said "{facts.vague[key]}", which is too vague to design from. '
-                         "Ask once more for something specific, with an example.")
-        for q in open_questions:
-            tag = "required" if q["required"] else "optional"
-            lines.append(f'- {q["key"]} ({tag}): {q["question"]} For example: {q["example"]}')
-        if any(q["key"] == "mood" for q in open_questions):
-            lines.append(f"  (Why {suggested}: {reason}.)")
-        issues = screen_request(request, allow=_brief(args).allow)
-        if issues:
-            lines += ["", "Tell the user now that these parts of the request will not be followed:"]
-            lines += [f'- "{i.quote}": {i.instead}' for i in issues]
-        return "\n".join(lines)
+    want_interview = bool(args.get("interview"))
+    use_defaults = bool(args.get("use_defaults")) or bool(args.get("proceed"))
+
+    if want_interview and not use_defaults:
+        required = [q for q in open_questions if q["required"]]
+        if required or follow_ups:
+            lines = ["NEEDS INPUT. Do not build yet and do not answer these yourself.",
+                     "Ask the user in one short, friendly message, in your own words. Mention what you already know. "
+                     "Then call handmade_design_brief again with the same request and their replies in `answers`, "
+                     "using the keys below. If the user wants to skip, call again with use_defaults=true.", ""]
+            if facts.values:
+                lines.append("Already known: " + "; ".join(f"{k}: {v}" for k, v in facts.values.items()))
+                lines.append("")
+            for key in follow_ups:
+                lines.append(f'- {key} (follow-up): the user said "{facts.vague[key]}", which is too vague to design from. '
+                             "Ask once more for something specific, with an example.")
+            for q in open_questions:
+                tag = "required" if q["required"] else "optional"
+                lines.append(f'- {q["key"]} ({tag}): {q["question"]} For example: {q["example"]}')
+            if any(q["key"] == "mood" for q in open_questions):
+                lines.append(f"  (Why {suggested}: {reason}.)")
+            issues = screen_request(request, allow=_brief(args).allow)
+            if issues:
+                lines += ["", "Tell the user now that these parts of the request will not be followed:"]
+                lines += [f'- "{i.quote}": {i.instead}' for i in issues]
+            return "\n".join(lines)
+    elif not use_defaults:
+        # Default hybrid mode: ask only for follow-ups on vague replies, or a single question if product is unknown.
+        product_q = next((q for q in open_questions if q["key"] == "product"), None)
+        if follow_ups or product_q:
+            lines = ["NEEDS INPUT. Do not build yet and do not answer this yourself.",
+                     "Ask the user in one short, friendly message, then call handmade_design_brief again with their reply "
+                     "in `answers`. Or call with use_defaults=true to build immediately.", ""]
+            if facts.values:
+                lines.append("Already known: " + "; ".join(f"{k}: {v}" for k, v in facts.values.items()))
+                lines.append("")
+            for key in follow_ups:
+                lines.append(f'- {key} (follow-up): the user said "{facts.vague[key]}", which is too vague to design from. '
+                             "Ask once more for something specific, with an example.")
+            if product_q:
+                lines.append(f'- product (required): {product_q["question"]} For example: {product_q["example"]}')
+            issues = screen_request(request, allow=_brief(args).allow)
+            if issues:
+                lines += ["", "Tell the user now that these parts of the request will not be followed:"]
+                lines += [f'- "{i.quote}": {i.instead}' for i in issues]
+            return "\n".join(lines)
+
+    if not want_interview:
+        proposed = validate_assumptions(dict(args.get("assumptions") or {}))
+        for k, v in proposed.items():
+            if not facts.get(k):
+                facts.assumptions[k] = v
+        for k, v in default_assumptions(request, facts, intent).items():
+            facts.assumptions.setdefault(k, v)
 
     core = {"product", "audience", "mood", "reference", "signature"}
-    mood = facts.get("mood")
+    user_mood = facts.get("mood").lower() if facts.get("mood") else ""
+    ai_mood = str(args.get("suggested_mood") or "").strip().lower()
+    if ai_mood and ai_mood not in MOODS:
+        raise ValueError(f"unknown suggested_mood {ai_mood!r}; choose one of: {', '.join(sorted(MOODS))}")
+    if user_mood in MOODS:
+        chosen_mood, mood_source = user_mood, "chosen by the user"
+    elif ai_mood in MOODS:
+        chosen_mood, mood_source = ai_mood, "suggested by the AI (override with mood)"
+    else:
+        chosen_mood, mood_source = "", ""
     brief = Brief(request=request, product=facts.get("product"), audience=facts.get("audience"),
-                  mood=mood if mood in MOODS else "", reference=facts.get("reference"),
+                  mood=chosen_mood, reference=facts.get("reference"),
                   signature=facts.get("signature"), intent=args.get("kind") or "",
                   allow=_brief(args).allow, answers={k: v for k, v in facts.values.items() if k not in core},
-                  vague=dict(facts.vague), mood_source="chosen by the user" if mood in MOODS else "")
+                  assumptions=dict(facts.assumptions), replaced_assumptions=replaced,
+                  vague=dict(facts.vague), mood_source=mood_source)
     report = scan(project) if project is not None else None
     text, system = build_prompt(brief, profile=report.profile if report else None, report=report,
                                 variant=int(args.get("variant") or 0), saved_system=saved)
-    return text + _save(system, args, facts)
+    return text + _save(system, args, facts, project_root=project)
 
 
 def _brief_skipped(target, is_url: bool = False) -> str:
@@ -278,6 +355,60 @@ for _tool in TOOLS:
     _tool["title"] = ANNOTATIONS[_tool["name"]]["title"]
 
 
+_VISUAL_SENT: set[str] = set()
+
+
+def _image_blocks(paths: list[str]) -> list[dict]:
+    blocks: list[dict] = []
+    for p in paths:
+        fp = Path(p)
+        if fp.is_file():
+            blocks.append({
+                "type": "image",
+                "data": base64.b64encode(fp.read_bytes()).decode("ascii"),
+                "mimeType": "image/png",
+            })
+    return blocks
+
+
+def call_tool_content(name: str, args: dict) -> list[dict]:
+    if name == "handmade_check":
+        from .check import run_check
+        render = bool(args.get("render"))
+        review = bool(args.get("review"))
+        raw = args.get("path")
+        if not raw:
+            raise ValueError("'path' is required")
+        is_url = str(raw).startswith(("http://", "https://"))
+        target = raw if (render and is_url) else _need_path(args)
+        system_path = _need_path(args, "system_path") if args.get("system_path") else None
+        pages = [str(p) for p in (args.get("pages") or [])]
+        project_root = (system_path.parent if system_path else None) if (render and is_url) else Path(target)
+        target_key = str(target if is_url else Path(target).resolve())
+        want_shots = render and (review or target_key not in _VISUAL_SENT)
+        try:
+            result = run_check(target, system_path=system_path, min_score=int(args.get("min_score") or 85),
+                               ignore=_ignore(args), render=render, pages=pages,
+                               allow_remote=False, project_root=project_root, screenshots=want_shots)
+        except RuntimeError as exc:  # a page that did not open
+            raise ValueError(str(exc)) from exc
+        if result.visual_note and is_url and not result.rendered:
+            return [{"type": "text", "text": f"Visual review skipped: {result.visual_note}"}]
+        if not result.report.files and not render and not result.visual_note:
+            return [{"type": "text", "text": f"No UI files found in {target}."}]
+        if result.conformance is None:
+            return [{"type": "text", "text": _brief_skipped(target, is_url=is_url)}]
+        send_images = render and result.rendered and (review or (result.passed and target_key not in _VISUAL_SENT))
+        if send_images:
+            _VISUAL_SENT.add(target_key)
+            content: list[dict] = [{"type": "text", "text": result.text()}]
+            content += _image_blocks(result.screenshots)
+            return content
+        result.screenshots = []
+        return [{"type": "text", "text": result.text()}]
+    return [{"type": "text", "text": call_tool(name, args)}]
+
+
 def call_tool(name: str, args: dict) -> str:
     from .cli import render_text  # local import keeps startup light
 
@@ -299,27 +430,9 @@ def call_tool(name: str, args: dict) -> str:
         found = None if args.get("fresh") else find_system(target)
         saved = load_system(found) if found else None  # keep the system the project already builds to
         text, system = build_fix_prompt(report, _brief(args), variant=int(args.get("variant") or 0), saved_system=saved)
-        return text + _save(system, args, Facts.from_dict(saved.get("brief", {})) if saved else None)
+        return text + _save(system, args, Facts.from_dict(saved.get("brief", {})) if saved else None, project_root=target)
     if name == "handmade_check":
-        from .check import run_check
-        render = bool(args.get("render"))
-        raw = args.get("path")
-        if not raw:
-            raise ValueError("'path' is required")
-        is_url = str(raw).startswith(("http://", "https://"))
-        target = raw if (render and is_url) else _need_path(args)
-        system_path = _need_path(args, "system_path") if args.get("system_path") else None
-        pages = [str(p) for p in (args.get("pages") or [])]
-        try:
-            result = run_check(target, system_path=system_path, min_score=int(args.get("min_score") or 85),
-                               ignore=_ignore(args), render=render, pages=pages)
-        except RuntimeError as exc:  # rendered mode without a browser, or a page that did not open
-            raise ValueError(str(exc)) from exc
-        if not result.report.files and not render:
-            return f"No UI files found in {target}."
-        if result.conformance is None:
-            return _brief_skipped(target, is_url=is_url)
-        return result.text()
+        return call_tool_content(name, args)[0]["text"]
     if name == "handmade_list_tells":
         return "\n".join(f"{t.id} ({t.category}, -{t.weight}): {t.title}. {t.why} Fix: {t.fix}" for t in REGISTRY)
     raise KeyError(name)
@@ -367,12 +480,12 @@ def handle(msg: dict) -> dict | None:
         params = msg.get("params") or {}
         name = params.get("name", "")
         try:
-            text = call_tool(name, params.get("arguments") or {})
+            content = call_tool_content(name, params.get("arguments") or {})
         except KeyError:
             return err(-32602, f"Unknown tool: {name}")
         except (ValueError, OSError) as exc:
             return ok({"content": [{"type": "text", "text": f"Error: {exc}"}], "isError": True})
-        return ok({"content": [{"type": "text", "text": text}], "isError": False})
+        return ok({"content": content, "isError": False})
     return err(-32601, f"Method not found: {method}")
 
 
@@ -399,9 +512,11 @@ def serve(stdin=sys.stdin, stdout=sys.stdout) -> int:
 
 
 def main() -> int:
-    for stream in (sys.stdin, sys.stdout):  # MCP messages are UTF-8 on every platform
-        if hasattr(stream, "reconfigure"):
-            stream.reconfigure(encoding="utf-8")
+    # MCP messages are UTF-8 with LF line endings on every platform, including Windows.
+    if hasattr(sys.stdin, "reconfigure"):
+        sys.stdin.reconfigure(encoding="utf-8")
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", newline="\n")
     return serve()
 
 

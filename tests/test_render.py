@@ -55,6 +55,139 @@ class PageListTests(unittest.TestCase):
         self.assertIn("http://app/pricing", conf.hard_offenders[0].file)
 
 
+class RenderSecurityTests(unittest.TestCase):
+    # No browser needed: URL and file:// guards must block SSRF and out-of-project reads.
+    def test_loopback_urls_allowed_and_remote_blocked(self):
+        from handmade.render import validate_render_url
+        validate_render_url("http://127.0.0.1:3000/")
+        validate_render_url("http://[::1]:5173/pricing")
+        validate_render_url("http://localhost:8080/")
+        for bad in ("http://169.254.169.254/latest/meta-data/", "http://10.0.0.1/",
+                    "https://example.com/", "javascript:alert(1)", "data:text/html,<h1>x</h1>"):
+            with self.assertRaises(ValueError, msg=bad):
+                validate_render_url(bad)
+        # CLI --allow-remote allows http/https remote URLs, still rejects non-http schemes.
+        validate_render_url("https://example.com/", allow_remote=True)
+        with self.assertRaises(ValueError):
+            validate_render_url("javascript:alert(1)", allow_remote=True)
+
+    def test_file_url_is_confined_to_project_root_with_symlinks(self):
+        import tempfile
+        from handmade.render import validate_render_url
+        real_root = Path(tempfile.mkdtemp()).resolve()
+        (real_root / "index.html").write_text("<h1>Hi</h1>", encoding="utf-8")
+        outside = Path(tempfile.mkdtemp()).resolve() / "secret.html"
+        outside.write_text("secret", encoding="utf-8")
+        link_parent = Path(tempfile.mkdtemp()).resolve()
+        sym_root = link_parent / "proj"
+        sym_root.symlink_to(real_root)
+        # Inside project (even via symlinked root) -> allowed.
+        validate_render_url((real_root / "index.html").as_uri(), project_root=sym_root)
+        validate_render_url((sym_root / "index.html").as_uri(), project_root=real_root)
+        # Outside project (e.g. /etc/hosts or another folder) -> blocked.
+        with self.assertRaises(ValueError):
+            validate_render_url(outside.as_uri(), project_root=sym_root)
+        with self.assertRaises(ValueError):
+            validate_render_url("file:///etc/hosts", project_root=sym_root)
+
+
+class VisualReviewTests(unittest.TestCase):
+    # Visual review behavior with a mocked missing browser and mocked PNG tiles (no real Chrome required).
+    def test_missing_browser_returns_note_with_install_command_not_exception(self):
+        from unittest import mock
+        from handmade.check import run_check
+        from handmade.render import BrowserUnavailableError, INSTALL_BROWSER_CMD
+        import handmade.render as render_mod
+
+        with mock.patch.object(render_mod, "collect_many",
+                               side_effect=BrowserUnavailableError(f"No Chrome. Install with: {INSTALL_BROWSER_CMD}")):
+            res = run_check(EXAMPLE / "after.html", render=True, screenshots=True)
+            self.assertFalse(res.rendered)
+            self.assertIn(INSTALL_BROWSER_CMD, res.visual_note)
+            self.assertIn("Visual review skipped", res.text())
+            self.assertIn(INSTALL_BROWSER_CMD, res.text())
+            # Also works cleanly for a localhost URL when no browser is available.
+            url_res = run_check("http://127.0.0.1:3000", render=True)
+            self.assertFalse(url_res.rendered)
+            self.assertIn(INSTALL_BROWSER_CMD, url_res.visual_note)
+
+    def test_mcp_visual_review_image_blocks_first_pass_and_review_flag(self):
+        import base64
+        import tempfile
+        from unittest import mock
+        from handmade.mcp import _VISUAL_SENT, call_tool_content
+        import handmade.render as render_mod
+
+        png_bytes = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
+        tmp = Path(tempfile.mkdtemp()).resolve()
+        shot_desktop = tmp / ".handmade" / "screenshots" / "page-1-desktop-1.png"
+        shot_phone = tmp / ".handmade" / "screenshots" / "page-1-phone.png"
+        shot_desktop.parent.mkdir(parents=True, exist_ok=True)
+        shot_desktop.write_bytes(png_bytes)
+        shot_phone.write_bytes(png_bytes)
+
+        el = {"sel": "p", "tag": "p", "text": "hello world", "role": "", "href": False, "alt": False, "src": "",
+              "altText": "", "x": 0, "y": 0, "w": 100, "h": 20, "font": "Alegreya Sans", "fontOk": True,
+              "fontSize": "16px", "fontWeight": "400", "color": "rgb(36, 20, 30)", "bg": "rgba(0, 0, 0, 0)",
+              "bgImage": "none", "effBg": "rgb(248, 246, 248)", "clip": "", "fill": "", "shadow": "none",
+              "textShadow": "none", "filter": "none", "backdrop": "none", "radius": ["0px"] * 4,
+              "border": "0px rgb(0, 0, 0)", "padding": ["0px"] * 4, "gap": "normal normal", "align": "start",
+              "parent": "body", "parentIndex": 0, "siblings": 1}
+        vp = {"title": "t", "text": "hello world", "vw": 1440, "els": [el]}
+        fake_data = [{"url": (EXAMPLE / "after.html").as_uri(), "desktop": vp, "phone": vp,
+                      "screenshots": [str(shot_desktop), str(shot_phone)]}]
+
+        _VISUAL_SENT.clear()
+        with mock.patch.object(render_mod, "collect_many", return_value=fake_data):
+            first = call_tool_content("handmade_check", {"path": str(EXAMPLE / "after.html"), "render": True})
+            self.assertEqual(first[0]["type"], "text")
+            self.assertIn("Visual review (advice, not a gate)", first[0]["text"])
+            self.assertIn("yes or no", first[0]["text"])
+            self.assertIn("If you cannot view attached images", first[0]["text"])
+            self.assertEqual(first[1]["type"], "image")
+            self.assertEqual(first[1]["mimeType"], "image/png")
+            self.assertTrue(base64.b64decode(first[1]["data"]).startswith(b"\x89PNG\r\n\x1a\n"))
+            # Second PASS without review=True does not resend images.
+            second = call_tool_content("handmade_check", {"path": str(EXAMPLE / "after.html"), "render": True})
+            self.assertEqual(len(second), 1)
+            # Explicit review=True sends images again.
+            third = call_tool_content("handmade_check", {"path": str(EXAMPLE / "after.html"), "render": True, "review": True})
+            self.assertGreaterEqual(len(third), 2)
+            self.assertEqual(third[1]["type"], "image")
+
+    @unittest.skipUnless(AVAILABLE, "Playwright with Chrome or Chromium is not available")
+    def test_real_browser_mcp_image_block_decodes_to_png(self):
+        import base64
+        import shutil
+        import tempfile
+        from handmade.mcp import _VISUAL_SENT, call_tool_content
+        tmp = Path(tempfile.mkdtemp()).resolve()
+        shutil.copy(EXAMPLE / "after.html", tmp / "index.html")
+        shutil.copy(EXAMPLE / "handmade.system.json", tmp / "handmade.system.json")
+        _VISUAL_SENT.clear()
+        content = call_tool_content("handmade_check", {"path": str(tmp / "index.html"), "render": True, "review": True})
+        self.assertGreaterEqual(len(content), 2)
+        self.assertEqual(content[1]["type"], "image")
+        self.assertEqual(content[1]["mimeType"], "image/png")
+        self.assertTrue(base64.b64decode(content[1]["data"]).startswith(b"\x89PNG\r\n\x1a\n"))
+
+    @unittest.skipUnless(AVAILABLE, "Playwright with Chrome or Chromium is not available")
+    def test_real_browser_guard_nav_blocks_redirect_to_remote_url(self):
+        import tempfile
+        from handmade.render import collect
+
+        tmp = Path(tempfile.mkdtemp()).resolve()
+        page = tmp / "redirect.html"
+        page.write_text(
+            '<!doctype html><html><head><meta http-equiv="refresh" content="0;url=https://example.com/"></head>'
+            '<body><script>window.location.replace("https://example.com/");</script></body></html>',
+            encoding="utf-8",
+        )
+        with self.assertRaises(ValueError) as ctx:
+            collect(page, project_root=tmp)
+        self.assertIn("blocked non-local URL", str(ctx.exception))
+
+
 @unittest.skipUnless(AVAILABLE, "Playwright with Chrome or Chromium is not available")
 class RenderTests(unittest.TestCase):
     @classmethod

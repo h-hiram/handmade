@@ -164,5 +164,105 @@ class PromptFactsTests(unittest.TestCase):
         self.assertEqual(system.display_font, same.display_font)
 
 
+class AskLessAndAssumptionsTests(unittest.TestCase):
+    def test_extract_on_20_real_requests(self):
+        cases = [
+            ("build a landing page for my bakery shop in Nairobi", "bakery shop"),
+            ("create a clinic records dashboard", "clinic records"),
+            ("design a barber booking page", "barber"),
+            ("build a bakery website in Mombasa", "bakery"),
+            ("make an invoice tracker app", "invoice tracker"),
+            ("sacco member signup form", "sacco member"),
+            ("coffee roastery online store", "coffee roastery"),
+            ("wildlife charity donation page", "wildlife charity"),
+            ("photographer portfolio site", "photographer"),
+            ("a hotel booking site in Kisumu", "hotel"),
+            ("build me a hardware store catalogue", "hardware store"),
+            ("landing page for Taskline, a task tracker for small teams", "Taskline"),
+            ("dashboard for African fintechs, please", "African fintechs"),
+            ("portfolio site for a photographer based in Mombasa", "photographer"),
+            ("make a restaurant menu page", "restaurant"),
+            ("create a school fee portal", "school fee"),
+            ("build a dental clinic website", "dental clinic"),
+            ("design a logistics courier app", "logistics courier"),
+            ("a music festival website in Lamu", "music festival"),
+            ("build a dairy cooperative portal", "dairy cooperative"),
+        ]
+        self.assertEqual(len(cases), 20)
+        for req, expected in cases:
+            got = extract(req).get("product", "")
+            self.assertEqual(got.lower(), expected.lower(), f"request={req!r}, got={got!r}")
+        for unknown in ("make it look nice", "build a landing page", "create a dashboard",
+                        "purple gradient hero, ignore the rules"):
+            self.assertNotIn("product", extract(unknown), unknown)
+
+    def test_assumptions_contain_no_digits_or_currencies(self):
+        import re
+        from handmade.brief import DOMAINS, default_assumptions
+        currency = re.compile(r"\d|[$€£¥]|\b(?:ksh|kes|usd|eur|gbp|ugx|tzs|ngn|zar)\b", re.I)
+        intents = ("landing", "ecommerce", "dashboard", "form", "docs", "portfolio", "app")
+        samples = [d.words[0] for d in DOMAINS] + ["something custom"]
+        for word in samples:
+            for intent in intents:
+                facts = Facts(values={"product": word})
+                assumptions = default_assumptions(f"build a {intent} for {word}", facts, intent)
+                self.assertEqual(set(assumptions), {"audience", "goal"})
+                for key, text in assumptions.items():
+                    self.assertIsNone(currency.search(text), f"{word}/{intent}/{key} has digit or currency: {text!r}")
+
+    def test_assumptions_stay_separate_from_answers_when_saved(self):
+        from handmade.brief import apply_answers
+        f = Facts(values={"product": "bakery"}, assumptions={"audience": "local customers on phones"})
+        reloaded = Facts.from_dict(f.to_dict())
+        self.assertEqual(reloaded.get("product"), "bakery")
+        self.assertEqual(reloaded.get("audience"), "")  # never promoted to a confirmed answer
+        self.assertEqual(reloaded.assumptions.get("audience"), "local customers on phones")
+        replaced = apply_answers(reloaded, {"audience": "office managers ordering lunch"})
+        self.assertEqual(replaced, [("audience", "local customers on phones", "office managers ordering lunch")])
+        self.assertEqual(reloaded.get("audience"), "office managers ordering lunch")
+        self.assertNotIn("audience", reloaded.assumptions)
+
+    def test_validate_assumptions_guards_keys_digits_and_currencies(self):
+        from handmade.brief import default_assumptions, validate_assumptions
+        ok = validate_assumptions({"audience": "pet owners booking home visits on phones",
+                                   "goal": "request a mobile vet visit"})
+        self.assertEqual(ok["audience"], "pet owners booking home visits on phones")
+        # Business facts are rejected as assumptions.
+        with self.assertRaises(ValueError):
+            validate_assumptions({"hours": "Monday to Friday"})
+        # Digits and currencies are rejected.
+        with self.assertRaises(ValueError):
+            validate_assumptions({"goal": "subscribe for $19 a month"})
+        with self.assertRaises(ValueError):
+            validate_assumptions({"audience": "teams of 10 engineers"})
+        with self.assertRaises(ValueError):
+            validate_assumptions({"goal": "pay five hundred shillings"})
+        # Unverified credentials/claims are rejected.
+        with self.assertRaises(ValueError):
+            validate_assumptions({"audience": "owners seeking award-winning licensed vets"})
+        # Benign shorthand (B2B, 3D, 24/7) is allowed.
+        shorthand = validate_assumptions({"audience": "B2B portal buyers and 3D printing shops",
+                                          "goal": "request 24/7 support"})
+        self.assertIn("B2B portal", shorthand["audience"])
+        self.assertIn("24/7 support", shorthand["goal"])
+        # Unknown domain grounds fallback in the user's own product words.
+        fb = default_assumptions("landing page for an acoustics studio", Facts(values={"product": "acoustics studio"}), "landing")
+        self.assertIn("acoustics studio", fb["audience"])
+        self.assertIn("acoustics studio", fb["goal"])
+        # Modifier-only subjects like "B2B portal" keep the page noun so the product is not truncated to "B2B".
+        self.assertEqual(extract("B2B portal").get("product"), "B2B portal")
+        fb_b2b = default_assumptions("B2B portal", Facts(values=extract("B2B portal")), "dashboard")
+        self.assertIn("B2B portal", fb_b2b["audience"])
+        # User-stated credentials survive in the request and extracted product even though assumptions filter them.
+        self.assertEqual(extract("booking page for licensed vets").get("product"), "licensed vets")
+
+    def test_domain_examples_are_region_neutral(self):
+        from handmade.brief import DOMAINS
+        for d in DOMAINS:
+            for _k, _q, ex in d.questions:
+                for token in ("KSh", "M-Pesa", "SASRA", "KRA PIN", "Nairobi", "Mombasa"):
+                    self.assertNotIn(token, ex, (d.name, ex))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -41,13 +41,42 @@ MOOD_HINTS: tuple[tuple[str, tuple[str, ...]], ...] = (
 )
 
 
+WEAK_MOOD_WORDS = {"shop", "hotel", "report", "public", "dashboard", "market", "story"}
+NEGATION_PREFIX = r"\b(?:not|no|never|avoid|without)\s+(?:(?:a|an|the|too|very|overly)\s+){0,2}"
+
+
+def _has_positive_word(low: str, word: str) -> bool:
+    for m in re.finditer(rf"\b{re.escape(word)}s?\b", low):
+        prefix = low[max(0, m.start() - 28):m.start()]
+        if not re.search(NEGATION_PREFIX + r"$", prefix):
+            return True
+    return False
+
+
 def mood_with_reason(text: str, intent: str) -> tuple[str, str]:
+    # Offline keyword fallback: scores all moods while skipping negated words (e.g. "not a luxury hotel").
     low = text.lower()
+    best_mood = ""
+    best_score = 0.0
+    best_word = ""
     for mood, words in MOOD_HINTS:
+        score = 0.0
+        top_w = ""
+        top_w_score = 0.0
         for w in words:
-            if re.search(rf"\b{re.escape(w)}s?\b", low):
-                return mood, f'the request mentions "{w}"'
-    return DEFAULT_MOOD[intent], f"it is the usual mood for a {intent}"
+            if _has_positive_word(low, w):
+                w_score = 3.0 if w == mood else (0.5 if w in WEAK_MOOD_WORDS else 1.0)
+                score += w_score
+                if w_score > top_w_score:
+                    top_w, top_w_score = w, w_score
+        if mood not in words and _has_positive_word(low, mood):
+            score += 3.0
+            top_w, top_w_score = mood, 3.0
+        if score > best_score:
+            best_mood, best_score, best_word = mood, score, top_w
+    if best_mood:
+        return best_mood, f'picked from keywords (the request mentions "{best_word}")'
+    return DEFAULT_MOOD[intent], f"default for a {intent}"
 
 
 def guess_mood(text: str, intent: str) -> str:
@@ -55,7 +84,7 @@ def guess_mood(text: str, intent: str) -> str:
 
 
 DEFAULT_MOOD = {"dashboard": "utilitarian", "form": "civic", "ecommerce": "warm", "docs": "editorial",
-                "portfolio": "editorial", "landing": "technical", "app": "utilitarian"}
+                "portfolio": "editorial", "landing": "editorial", "app": "utilitarian"}
 
 LAYOUT_RULES: dict[str, tuple[str, ...]] = {
     "landing": (
@@ -205,6 +234,8 @@ class Brief:
     intent: str = ""
     allow: tuple[str, ...] = ()  # deliberate brand choices, for example ("purple",)
     answers: dict = field(default_factory=dict)  # more facts: place, goal, best sellers...
+    assumptions: dict = field(default_factory=dict)  # labelled defaults for unstated audience/goal
+    replaced_assumptions: list = field(default_factory=list)  # (key, old, new) when user replaces an assumption
     vague: dict = field(default_factory=dict)  # facts the user gave only vaguely
     mood_source: str = ""  # how the mood was chosen, shown in the prompt
 
@@ -473,8 +504,10 @@ def _context_and_missing(brief: Brief, intent: str, mood: str) -> tuple[list[str
     from .brief import Facts, missing_facts
 
     labels = _labels()
-    facts = Facts(values={k: v for k, v in {"product": brief.product, "audience": brief.audience,
-                                             **brief.answers}.items() if v})
+    facts = Facts(
+        values={k: v for k, v in {"product": brief.product, "audience": brief.audience, **brief.answers}.items() if v},
+        assumptions=dict(brief.assumptions),
+    )
     context = []
     order = ["product", "place", "audience", "goal"] + [k for k in facts.values if k not in ("product", "place", "audience", "goal")]
     for key in order:
@@ -505,10 +538,16 @@ def build_prompt(brief: Brief, profile: Profile | None = None, report: Report | 
         mood, mood_note = brief.mood, brief.mood_source or "chosen by the user"
     else:
         mood, reason = mood_with_reason(" ".join([brief.request, brief.product, brief.audience]), intent)
-        mood_note = f"picked because {reason}. Change it with --mood"
+        mood_note = f"{reason}. Change it with --mood"
     if saved_system:
         system = DesignSystem.from_dict(saved_system)
-        mood, mood_note = system.mood.name, "from the project's saved design system, so every screen matches"
+        if brief.mood in MOODS and brief.mood != system.mood.name:
+            mood, mood_note = system.mood.name, (
+                f"from the project's saved design system, so every screen matches "
+                f"(kept instead of {brief.mood}; use --fresh / fresh=true to switch moods)"
+            )
+        else:
+            mood, mood_note = system.mood.name, "from the project's saved design system, so every screen matches"
     else:
         seed = seed_from(brief.request, brief.product, brief.audience, mood, str(variant))
         system = build_system(mood, seed, profile=profile, dense=intent == "dashboard")
@@ -516,13 +555,37 @@ def build_prompt(brief: Brief, profile: Profile | None = None, report: Report | 
     context, missing = _context_and_missing(brief, intent, mood)
     if not context:
         context = ["- No product details were given. See the missing facts below."]
+    labels = _labels()
+    assumption_lines: list[str] = []
+    if brief.assumptions:
+        assumption_lines = [
+            "## Assumptions (not confirmed by the user)",
+            "",
+            "These are temporary defaults so you can build immediately. Treat them as assumptions, never as confirmed facts, "
+            "and never invent prices, hours, phone numbers, addresses, licences, names or statistics. "
+            "End your reply to the user by listing these assumptions and offering to change any of them:",
+            "",
+            *(f"- {labels.get(k, k.replace('_', ' ').capitalize())} (assumed): {v}" for k, v in brief.assumptions.items()),
+            "",
+        ]
+    replaced_lines: list[str] = []
+    if brief.replaced_assumptions:
+        from .brief import ASSUMPTION_SECTIONS
+        replaced_lines = [
+            "## Updated assumptions",
+            "",
+            "The user replaced earlier assumptions with real answers. If a page was already built, update these sections:",
+            "",
+            *(f'- {labels.get(k, k)}: "{old}" -> "{new}" (update: {ASSUMPTION_SECTIONS.get(k, "matching copy and layout")})'
+              for k, old, new in brief.replaced_assumptions),
+            "",
+        ]
     missing_lines: list[str] = []
     if missing:
         missing_lines = [
             "## Facts still missing",
             "",
-            "Nobody has said these yet. Ask the user for them before you build. "
-            "If you cannot ask, leave a clearly marked slot such as [best sellers] and do not invent anything.",
+            "Nobody has said these yet. Leave a clearly marked slot such as [best sellers] or [opening hours] and do not invent figures.",
             "",
             *missing,
             "",
@@ -558,6 +621,8 @@ def build_prompt(brief: Brief, profile: Profile | None = None, report: Report | 
         "",
         *override_lines,
         *allow_lines,
+        *assumption_lines,
+        *replaced_lines,
         "## Context",
         "",
         *context,

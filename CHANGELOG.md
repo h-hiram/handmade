@@ -2,15 +2,24 @@
 
 ## Unreleased
 
-**Fixed**
+## 0.4.0
 
-- macOS symlink path mismatch in `UrlAndPagesTests` where `/var` vs `/private/var` caused test failure.
+**Changed (default behavior)**
+
+- **Ask less (hybrid defaults mode):** `handmade prompt` and `handmade_design_brief` no longer run a full interview by default. When the product is known, they build straight away and list unstated `audience` and `goal` under `## Assumptions (not confirmed by the user)` (never as facts, never with digits or currencies), keeping prices, hours, names and stats as marked slots. They ask one question only when the product itself is unknown. Pass `--defaults` / `use_defaults=true` to build immediately, or `--interview` / `interview=true` for the full interview. `handmade check` repeats active assumptions on PASS, and saved assumptions stay separate from confirmed answers in `handmade.system.json`.
 
 **Added**
 
+- **Visual review & screenshots:** `handmade check --render --screenshots` captures viewport-sized desktop (up to 3 tiles) and phone PNGs to `.handmade/screenshots/`. In MCP, `handmade_check` returns PNGs as native `image` content blocks with a written yes/no advice checklist on the first PASS or when `review=true`, and degrades gracefully with an install note when Chrome/Playwright is unavailable.
+- **Security guards:** Rendered mode resolves hostnames and allows only loopback addresses by default (with `--allow-remote` for the CLI), confines `file://` URLs to the project folder, and re-checks redirects on top-level navigations without blocking Google Fonts or subresources. MCP `save_system_to` requires `project_path`/`path` and writes only `handmade.system.json` or files inside `.handmade/`.
+- **JSONC & Windows support:** `handmade init` preserves comments, trailing commas, BOM and CRLF in `.vscode/settings.json`, adds `.handmade/` to `.gitignore`, and `handmade-mcp` writes LF-only UTF-8 stdout on Windows. Added `.gitattributes` and a Windows/macOS/Linux CI matrix with a live `handmade init` + `handmade-mcp` smoke step.
 - Svelte `class:` directive extraction (both `class:name={value}` and shorthand `class:name`) in `src/handmade/extract.py`, with unit tests and a red-team trick fixture `tests/fixtures/tricks/svelte-class-directive`.
 - `nonprofit` domain in `src/handmade/brief.py` covering missions, impact metrics and proof, and primary actions.
 - `--format md` and `--format markdown` output for `handmade check` with GitHub-flavored markdown tables for pull requests and CI reports.
+
+**Fixed**
+
+- macOS symlink path mismatch in `UrlAndPagesTests` where `/var` vs `/private/var` caused test failure.
 
 ## 0.3.2
 

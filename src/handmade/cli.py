@@ -94,7 +94,11 @@ def cmd_scan(args) -> int:
     try:
         if args.render:
             from .render import render_scan
-            report = render_scan(args.path, ignore=_ignore(args), pages=_pages(args))
+            is_url = str(args.path).startswith(("http://", "https://"))
+            p = Path(args.path).resolve() if not is_url else Path.cwd().resolve()
+            root = p.parent if p.is_file() else p
+            report = render_scan(args.path, ignore=_ignore(args), pages=_pages(args),
+                                 allow_remote=args.allow_remote, project_root=root)
         else:
             report = scan(args.path, ignore=_ignore(args))
     except (RuntimeError, ValueError) as exc:  # no browser, or a page that did not open
@@ -134,27 +138,35 @@ def _saved(args, start: str | None = None) -> tuple[dict | None, Path | None]:
 
 
 def _gather(args, request: str, interactive: bool, start: str | None = None) -> tuple[Brief, "Facts", dict | None]:
-    # Collect facts: saved answers, then the request's own words, then flags, then questions.
-    from .brief import Facts, detect_domain, extract, interview
+    # Collect facts: saved answers, then the request's own words, then flags.
+    # By default, ask at most one question when the product itself is unknown; fill audience/goal as labelled assumptions.
+    # Pass --interview for the full interactive interview, or --defaults to build immediately without asking.
+    from .brief import Facts, apply_answers, default_assumptions, detect_domain, extract, interview
     from .prompt import detect_intent, mood_with_reason
 
     saved, saved_path = _saved(args, start)
     facts = Facts.from_dict((saved or {}).get("brief", {}))
-    for key, value in extract(request).items():
-        facts.values[key] = value
-        facts.source[key] = "request"
+    incoming: dict[str, str] = {}
+    extracted = extract(request)
+    incoming.update(extracted)
     for key in ("product", "audience", "reference", "signature"):
         value = getattr(args, key, None)
         if value:
-            facts.values[key] = value
-            facts.source[key] = "flag"
+            incoming[key] = value
     for item in getattr(args, "fact", None) or []:
         key, sep, value = item.partition("=")
         if not sep or not key.strip() or not value.strip():
             raise SystemExit(f"handmade: --fact needs KEY=VALUE, got {item!r}")
-        facts.values[key.strip()] = value.strip()
-        facts.source[key.strip()] = "flag"
-        facts.vague.pop(key.strip(), None)
+        incoming[key.strip()] = value.strip()
+    replaced = apply_answers(facts, incoming)
+    for key in extracted:
+        if not getattr(args, key, None):
+            facts.source[key] = "request"
+    for key in ("product", "audience", "reference", "signature"):
+        if getattr(args, key, None):
+            facts.source[key] = "flag"
+    for item in getattr(args, "fact", None) or []:
+        facts.source[item.partition("=")[0].strip()] = "flag"
     if getattr(args, "mood", None):
         facts.values["mood"] = args.mood.lower()
         facts.source["mood"] = "flag"
@@ -168,7 +180,9 @@ def _gather(args, request: str, interactive: bool, start: str | None = None) -> 
 
     intent = args.kind or detect_intent(request, facts.get("product"))
     suggested, reason = mood_with_reason(" ".join([request, facts.get("product")]), intent)
-    if interactive:
+    want_interview = bool(getattr(args, "interview", False))
+    use_defaults = bool(getattr(args, "defaults", False))
+    if interactive and want_interview:
         err = sys.stderr
         known = {k: v for k, v in facts.values.items() if facts.source.get(k) in ("request", "saved", "flag")}
         if known:
@@ -188,6 +202,20 @@ def _gather(args, request: str, interactive: bool, start: str | None = None) -> 
                 return ""
         interview(request, facts, intent, suggested, ask, lambda s: print(s, file=err), mood_reason=reason)
         print("", file=err)
+    elif interactive and not use_defaults and not facts.get("product"):
+        err = sys.stderr
+        print("What is it and what does it do? One line.\n  e.g. a family bakery that sells bread and celebration cakes\n> ",
+              end="", file=err, flush=True)
+        try:
+            ans = input().strip()
+        except EOFError:
+            ans = ""
+        if ans:
+            replaced += apply_answers(facts, {"product": ans})
+
+    if not want_interview:
+        for k, v in default_assumptions(request, facts, intent).items():
+            facts.assumptions.setdefault(k, v)
 
     mood = facts.get("mood")
     mood_source = {"flag": "chosen by the user", "answer": "chosen by the user",
@@ -199,6 +227,7 @@ def _gather(args, request: str, interactive: bool, start: str | None = None) -> 
                   signature=facts.get("signature"), intent=args.kind or "",
                   allow=tuple(a.strip().lower() for a in (args.allow or "").split(",") if a.strip()),
                   answers={k: v for k, v in facts.values.items() if k not in core},
+                  assumptions=dict(facts.assumptions), replaced_assumptions=replaced,
                   vague=dict(facts.vague), mood_source=mood_source)
     return brief, facts, saved
 
@@ -241,7 +270,8 @@ def cmd_check(args) -> int:
     from .check import run_check
     try:
         result = run_check(args.path, system_path=args.system, min_score=args.min_score, ignore=_ignore(args),
-                           render=args.render, pages=_pages(args))
+                           render=args.render, pages=_pages(args), allow_remote=args.allow_remote,
+                           screenshots=args.screenshots)
     except FileNotFoundError as exc:
         print(f"handmade check: design system file not found: {exc.filename or exc}", file=sys.stderr)
         return 2
@@ -311,7 +341,11 @@ def _brief_args(p: argparse.ArgumentParser) -> None:
                    help="any other fact, for example --fact goal='order a cake on WhatsApp' (repeatable)")
     p.add_argument("--allow", default="", help="deliberate brand choices the rules should keep, for example: purple,gradient")
     p.add_argument("--no-input", action="store_true",
-                   help="ask nothing; missing facts are listed in the prompt for the AI to ask, never invented")
+                   help="ask nothing; missing facts are listed in the prompt, never invented")
+    p.add_argument("--defaults", action="store_true",
+                   help="build immediately using labelled assumptions for missing audience and goal")
+    p.add_argument("--interview", action="store_true",
+                   help="ask the full set of design questions interactively")
     p.add_argument("--fresh", action="store_true", help="ignore a saved handmade.system.json and start over")
     p.add_argument("-o", "--out", help="write the prompt to a file")
     p.add_argument("--save-system", metavar="FILE", help="also write the design system as JSON (use handmade.system.json)")
@@ -354,6 +388,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="check the rendered page in headless Chrome (path to .html, a folder or a URL)")
     p.add_argument("--page", action="append", default=[], metavar="PATH_OR_URL",
                    help="with --render: another page to open, such as /pricing (repeatable)")
+    p.add_argument("--allow-remote", action="store_true",
+                   help="with --render: allow opening non-localhost http/https URLs")
     p.set_defaults(func=cmd_scan)
 
     p = sub.add_parser("prompt", help="rewrite a UI request into a designer-grade prompt")
@@ -376,6 +412,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--render", action="store_true", help="check the rendered page in headless Chrome")
     p.add_argument("--page", action="append", default=[], metavar="PATH_OR_URL",
                    help="with --render: another page of the same app to check, such as /pricing (repeatable)")
+    p.add_argument("--allow-remote", action="store_true",
+                   help="with --render: allow opening non-localhost http/https URLs")
+    p.add_argument("--screenshots", action="store_true",
+                   help="with --render: save desktop and phone viewport PNGs to .handmade/screenshots/")
     p.add_argument("--format", choices=["text", "json", "md", "markdown", "github"], default="text")
     p.set_defaults(func=cmd_check)
 

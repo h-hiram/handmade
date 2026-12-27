@@ -138,8 +138,26 @@ class PromptTests(unittest.TestCase):
         self.assertEqual(guess_mood("county tenders register", "dashboard"), "civic")
         self.assertEqual(guess_mood("landing page for an API monitoring tool", "landing"), "technical")
         self.assertEqual(guess_mood("a todo thing", "app"), "utilitarian")
+        # Weighted scoring prevents earlier weak words (hotel, shop) from beating stronger mood cues (luxury, spa).
+        self.assertEqual(guess_mood("booking page for a luxury hotel spa", "landing"), "luxury")
+        self.assertEqual(guess_mood("online store for a luxury boutique shop", "ecommerce"), "luxury")
+        # Unknown landing pages fall back to editorial rather than technical (no code-block instructions for a potter).
+        self.assertEqual(guess_mood("landing page for a pottery studio", "landing"), "editorial")
         _text, system = build_prompt(Brief("Make a landing page for my bakery"))
         self.assertEqual(system.mood.name, "warm")
+
+    def test_mood_negation_and_dashboard_edge_cases(self):
+        from handmade.prompt import mood_with_reason
+        # Negated luxury does not pick luxury.
+        mood_not_lux, reason_not_lux = mood_with_reason("booking page for not a luxury hotel", "landing")
+        self.assertNotEqual(mood_not_lux, "luxury", reason_not_lux)
+        # School analytics dashboard: analytics (1.0) + dashboard (0.5) = 1.5 utilitarian vs school (1.0) civic.
+        mood_school, _ = mood_with_reason("school analytics dashboard", "dashboard")
+        self.assertEqual(mood_school, "utilitarian")
+        # B2B portal has no keyword hits -> falls back cleanly to neutral default with explicit source.
+        mood_b2b, reason_b2b = mood_with_reason("B2B portal", "dashboard")
+        self.assertEqual(mood_b2b, "utilitarian")
+        self.assertIn("default for a dashboard", reason_b2b)
 
     def test_prompt_contains_design_first_steps_and_bans(self):
         text, system = build_prompt(Brief("build a signup form", product="Clinic records"))
@@ -326,4 +344,12 @@ class SavedSystemTests(unittest.TestCase):
         self.assertIn("saved design system uses the warm mood", err.getvalue())
         self.assertIn("--fresh", err.getvalue())
         self.assertIn("Mood: **warm**", out.getvalue())
+
+    def test_saved_system_explains_in_brief_when_explicit_mood_was_not_applied(self):
+        _, saved = build_prompt(Brief("landing page for my bakery", product="bakery", mood="warm"))
+        text, same = build_prompt(Brief("menu page for my bakery", product="bakery", mood="luxury"),
+                                  saved_system=saved.to_dict())
+        self.assertEqual(same.mood.name, "warm")
+        self.assertIn("kept instead of luxury", text)
+        self.assertIn("fresh=true", text)
 

@@ -7,10 +7,12 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     strategy:
+      fail-fast: false
       matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
         python-version: ["3.10", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v7
@@ -24,6 +26,25 @@ jobs:
           handmade scan tests/fixtures/clean --fail-under 100
           handmade check examples/landing/after.html
           handmade check examples/saas/after.html
+      - name: Smoke test handmade init and handmade-mcp over stdio
+        shell: bash
+        run: |
+          python - << 'EOF'
+          import json, subprocess, tempfile
+          from pathlib import Path
+
+          tmp = Path(tempfile.mkdtemp()).resolve()
+          subprocess.run(["handmade", "init", str(tmp), "--editor", "vscode"], check=True)
+          assert (tmp / ".vscode" / "mcp.json").is_file()
+          assert (tmp / ".gitignore").is_file()
+          req = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize",
+                            "params": {"protocolVersion": "2025-06-18"}}).encode("utf-8") + b"\n"
+          proc = subprocess.run(["handmade-mcp"], input=req, capture_output=True, timeout=15, check=True)
+          assert b"\r\n" not in proc.stdout, f"CRLF in MCP stdout: {proc.stdout!r}"
+          resp = json.loads(proc.stdout.decode("utf-8").splitlines()[0])
+          assert resp["result"]["serverInfo"]["name"] == "handmade", resp
+          print("smoke ok:", resp["result"]["serverInfo"])
+          EOF
 
   render:
     # Rendered mode in a real browser. GitHub's runners ship Google Chrome, so nothing is downloaded

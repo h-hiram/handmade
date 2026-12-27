@@ -59,7 +59,7 @@ Check it worked:
 handmade --version
 ```
 
-You should see `handmade 0.3.2`.
+You should see `handmade 0.4.0`.
 
 ## 3. Run the test suite
 
@@ -305,7 +305,7 @@ Open a pull request. Problems appear as warnings on the changed lines.
 
 ## Checklist
 
-- [ ] `handmade --version` prints 0.3.2
+- [ ] `handmade --version` prints 0.4.0
 - [ ] The test suite says OK
 - [ ] `before.html` fails the gate and `after.html` passes
 - [ ] A hostile request is screened and `--allow` keeps a brand choice
