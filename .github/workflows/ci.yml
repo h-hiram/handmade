@@ -26,6 +26,7 @@ jobs:
           handmade scan tests/fixtures/clean --fail-under 100
           handmade check examples/landing/after.html
           handmade check examples/saas/after.html
+          handmade check examples/booking/after.html
       - name: Smoke test handmade init and handmade-mcp over stdio
         shell: bash
         run: |

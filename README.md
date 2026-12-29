@@ -22,6 +22,18 @@ One request, `build a landing page for Taskline, a task tracker for small teams`
 | What the scanner found | Inter as the only typeface, purple gradient hero, gradient headline text, pill badge above the headline, centered hero with two buttons, three equal feature cards, emoji icons, sparkle motif, blurred blobs, glassmorphism, colored glows, hype copy, invented stats and quotes, `transition: all`, animation without reduced motion | Nothing. Every font, color, size, radius and spacing value comes from the generated `handmade.system.json`, and the rendered page passes too |
 | What it shows | A slogan and three promises | The product itself, with named customers, real prices and marked slots where a fact was not given |
 
+### Real-world MCP comparison (unprompted AI vs. `handmade` 0.4.0)
+
+Even when a model avoids purple gradients and tries its best, it still drifts on tokens and fabricates business facts. Same request, `build a booking page for a mobile vet clinic`, built by two independent agents — left with no rules, right through the `handmade` MCP server ([`examples/booking`](examples/booking)):
+
+![Same request built by two independent agents. Left: plain AI result with invented clinic name, fake vet bio, fake ratings and prices, DM Sans/Fraunces, frosted glass and 24 font sizes. Right: same request through handmade MCP with real brief answers, asymmetric layout with Zilla Slab/Commissioner, live neighbourhood ZIP checker and booking flow above the fold.](docs/images/booking-comparison.png)
+
+| | Plain AI request | Same request through `handmade` MCP |
+|---|---|---|
+| `handmade check` | **FAIL**, score 61/100 | **PASS**, score 100/100 (static & rendered) |
+| What the scanner found | DM Sans + Fraunces trend fonts, frosted glass (`backdrop-filter: blur`), emoji icons (`★`, `🐶`, `🐱`), `"seamless"` hype copy, 24 font sizes, 5 corner radii, off-grid spacing, `transition: all`, animation without reduced motion | Nothing. 100% token conformance across fonts, colors, font sizes, radii and spacing on both source and computed DOM styles |
+| Facts & craft | Invented clinic name ("Meadowbrook Mobile Vet"), fake doctor ("Dr. Elena Vance, DVM · 11 yrs exp"), fake `4.9 ★ Rating`, fake "Fear-Free Certified" badge, fake phone number and prices | Built from the clinic's real facts (Hearthside Mobile Vet, Dr. Maya Osei, Austin routes, real prices and hours), with a live ZIP route checker and 90-minute arrival window picker right above the fold |
+
 Most generative UI models converge on identical design clichés: ubiquitous Inter typography, indigo primary buttons, purple mesh gradients and uniform three-column card grids.
 
 `handmade` intervenes across the entire development lifecycle:
@@ -453,7 +465,7 @@ jobs:
           enforce: "true"
 ```
 
-`v0` always points at the latest 0.x release. Pin an exact tag such as `h-hiram/handmade@v0.3.2` if you prefer.
+`v0` always points at the latest 0.x release. Pin an exact tag such as `h-hiram/handmade@v0.4.0` if you prefer.
 
 Violations are annotated directly on the pull request diff. Jobs terminate with non-zero exit codes upon failure. Set `enforce: "false"` for non-blocking diagnostic reporting.
 

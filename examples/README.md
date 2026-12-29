@@ -38,3 +38,20 @@ handmade check examples/saas/after.html    # PASS, score 100
 ```
 
 The README image is rendered from these two files by `python scripts/hero_image.py`, so it always shows what the tool really produces.
+
+## booking
+
+An unscripted A/B comparison built by two independent agents from the exact same request: `build a booking page for a mobile vet clinic`.
+
+| File | What it is |
+|---|---|
+| `before.html` | Plain AI output with no mention of `handmade`: avoids purple gradients, yet still uses DM Sans/Fraunces, frosted glass, emoji icons, 24 font sizes, 5 radii, and fabricates a fake clinic name, vet bio, ratings, phone number and prices. |
+| `prompt.md` | The brief returned by `handmade_design_brief` (0.4.0 MCP workflow with real clinic facts and `suggested_mood="warm"`). |
+| `handmade.system.json` | The generated warm design system (`Zilla Slab`, `Commissioner`, `Red Hat Mono`). |
+| `after.html` | The booking page built strictly to the brief: full-bleed bands, live Austin ZIP route checker, 90-minute arrival window picker, and 100% token conformance. |
+
+```bash
+handmade scan examples/booking/before.html            # score 61
+handmade check examples/booking/after.html            # PASS, score 100
+handmade check examples/booking/after.html --render   # PASS, score 100
+```

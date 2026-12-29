@@ -1,0 +1,2324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hearthside Mobile Vet — House-Call Veterinary Care in Austin, TX</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&family=Red+Hat+Mono:wght@400;500;600&family=Zilla+Slab:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --paper: #f6f9f8;
+      --surface: #ebf0ee;
+      --raised: #fdfefe;
+      --line: #d1dbd7;
+      --ink: #14241d;
+      --muted: #5a7268;
+      --accent: #2d5a47;
+      --accent-strong: #1f3f32;
+      --accent-soft: #ebf5f0;
+      --on-accent: #ffffff;
+      --accent-2: #955b56;
+      --success: #22772e;
+      --warning: #915a08;
+      --danger: #bf2c22;
+      --success-soft: #ebf9ed;
+      --warning-soft: #fbf4e9;
+      --danger-soft: #fbeae9;
+      --neutral-50: #f6f8f8;
+      --neutral-100: #eef1f0;
+      --neutral-200: #dde4e1;
+      --neutral-300: #c4cfcb;
+      --neutral-400: #a1afab;
+      --neutral-500: #7d8c87;
+      --neutral-600: #5f6d68;
+      --neutral-700: #44504c;
+      --neutral-800: #2c3532;
+      --neutral-900: #191f1d;
+
+      --font-display: "Zilla Slab", serif;
+      --font-body: "Commissioner", sans-serif;
+      --font-mono: "Red Hat Mono", monospace;
+
+      --radius-control: 8px;
+      --radius-container: 12px;
+
+      --shadow-raised: 0 1px 2px rgba(20, 36, 29, 0.06), 0 2px 8px -2px rgba(20, 36, 29, 0.06);
+      --shadow-overlay: 0 16px 40px -12px rgba(20, 36, 29, 0.22), 0 4px 12px -4px rgba(20, 36, 29, 0.08);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 1.5;
+      color: var(--ink);
+      background-color: var(--paper);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3 {
+      font-family: var(--font-display);
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+      transition: color 180ms ease-out;
+    }
+
+    a:hover {
+      color: var(--accent-strong);
+    }
+
+    a:focus-visible,
+    button:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible,
+    summary:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 0 32px;
+    }
+
+    /* Skip link */
+    .skip-link {
+      position: absolute;
+      left: 16px;
+      top: -64px;
+      background-color: var(--accent);
+      color: var(--on-accent);
+      padding: 8px 16px;
+      border-radius: var(--radius-control);
+      font-size: 16px;
+      font-weight: 600;
+      z-index: 100;
+    }
+
+    .skip-link:focus {
+      top: 16px;
+    }
+
+    /* Header */
+    .site-header {
+      width: 100%;
+      background-color: var(--paper);
+      border-bottom: 1px solid var(--line);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding-top: 16px;
+      padding-bottom: 16px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 16px;
+      color: var(--ink);
+    }
+
+    .brand:hover {
+      color: var(--ink);
+    }
+
+    .brand-mark {
+      width: 48px;
+      height: 48px;
+      border-radius: var(--radius-control);
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.15;
+      color: var(--ink);
+      display: block;
+    }
+
+    .brand-location {
+      font-size: 13px;
+      color: var(--muted);
+      display: block;
+    }
+
+    .header-nav {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .header-nav a {
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--ink);
+      padding: 8px 0;
+    }
+
+    .header-nav a:hover {
+      color: var(--accent);
+    }
+
+    .header-contact {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .header-hours {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .header-phone {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: var(--radius-control);
+      background-color: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      min-height: 44px;
+      transition: background-color 180ms ease-out, color 180ms ease-out;
+    }
+
+    .header-phone:hover {
+      background-color: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Full-bleed Bands */
+    .band-paper {
+      width: 100%;
+      background-color: var(--paper);
+      padding: 64px 0;
+    }
+
+    .band-surface {
+      width: 100%;
+      background-color: var(--surface);
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      padding: 64px 0;
+    }
+
+    .band-ink {
+      width: 100%;
+      background-color: var(--ink);
+      color: var(--on-accent);
+      padding: 64px 0 48px;
+    }
+
+    /* 12-Column Grid */
+    .grid-12 {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 32px;
+      align-items: start;
+    }
+
+    .col-3 {
+      grid-column: span 3;
+    }
+
+    .col-4 {
+      grid-column: span 4;
+    }
+
+    .col-5 {
+      grid-column: span 5;
+    }
+
+    .col-7 {
+      grid-column: span 7;
+    }
+
+    .col-8 {
+      grid-column: span 8;
+    }
+
+    /* Hero Left Column */
+    .hero-kicker {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+
+    .hero-headline {
+      font-size: 48px;
+      line-height: 1.1;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 24px;
+    }
+
+    .hero-copy {
+      font-size: 16px;
+      line-height: 1.5;
+      color: var(--muted);
+      max-width: 60ch;
+      margin-bottom: 32px;
+    }
+
+    /* Signature Element: Austin Route & ZIP Coverage Card (border, no shadow) */
+    .route-card {
+      background-color: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-container);
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+
+    .route-card-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .route-card-title {
+      font-family: var(--font-display);
+      font-size: 20px;
+      line-height: 1.2;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .route-card-tag {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--accent);
+    }
+
+    .zip-checker-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .zip-checker-input {
+      flex: 1;
+      min-width: 0;
+      height: 48px;
+      padding: 8px 16px;
+      font-family: var(--font-mono);
+      font-size: 16px;
+      color: var(--ink);
+      background-color: var(--raised);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-control);
+      transition: border-color 180ms ease-out;
+    }
+
+    .zip-checker-input::placeholder {
+      color: var(--neutral-500);
+      font-family: var(--font-body);
+    }
+
+    .zip-checker-input:hover {
+      border-color: var(--neutral-400);
+    }
+
+    .btn-secondary {
+      height: 48px;
+      padding: 8px 16px;
+      border-radius: var(--radius-control);
+      border: 1px solid var(--accent);
+      background-color: var(--raised);
+      color: var(--accent);
+      font-family: var(--font-body);
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 180ms ease-out, color 180ms ease-out;
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--accent-soft);
+      color: var(--accent-strong);
+    }
+
+    .coverage-banner {
+      border-radius: var(--radius-control);
+      padding: 16px;
+      font-size: 13px;
+      line-height: 1.5;
+      margin-bottom: 16px;
+    }
+
+    .coverage-banner.is-neutral {
+      background-color: var(--raised);
+      color: var(--muted);
+      border: 1px solid var(--line);
+    }
+
+    .coverage-banner.is-success {
+      background-color: var(--success-soft);
+      color: var(--success);
+    }
+
+    .coverage-banner.is-warning {
+      background-color: var(--warning-soft);
+      color: var(--warning);
+    }
+
+    .coverage-banner strong {
+      font-weight: 600;
+      display: block;
+      margin-bottom: 8px;
+      font-size: 16px;
+    }
+
+    .route-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .route-item {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 8px 16px;
+      border-radius: var(--radius-control);
+      background-color: var(--paper);
+      font-size: 13px;
+      transition: background-color 180ms ease-out;
+    }
+
+    .route-item.is-highlighted {
+      background-color: var(--accent-soft);
+      color: var(--ink);
+    }
+
+    .route-days {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .route-area {
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .route-zips {
+      font-family: var(--font-mono);
+      color: var(--muted);
+      text-align: right;
+    }
+
+    /* Credential Strip */
+    .trust-strip {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+    }
+
+    .trust-lead {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .trust-detail {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* Live Booking Panel (raised shadow, NO border) */
+    .booking-panel {
+      background-color: var(--raised);
+      border-radius: var(--radius-container);
+      box-shadow: var(--shadow-raised);
+      padding: 32px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 24px;
+    }
+
+    .panel-title {
+      font-size: 24px;
+      line-height: 1.2;
+      font-weight: 600;
+    }
+
+    .panel-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: var(--radius-control);
+      background-color: var(--success-soft);
+      color: var(--success);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .form-section {
+      margin-bottom: 32px;
+    }
+
+    .form-section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .step-label {
+      font-family: var(--font-display);
+      font-size: 20px;
+      line-height: 1.2;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .step-hint {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* Service Picker Grid */
+    .service-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .service-btn {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 16px;
+      border-radius: var(--radius-control);
+      border: 1px solid var(--line);
+      background-color: var(--paper);
+      color: var(--ink);
+      text-align: left;
+      cursor: pointer;
+      font-family: var(--font-body);
+      min-height: 96px;
+      transition: background-color 180ms ease-out, border-color 180ms ease-out;
+    }
+
+    .service-btn:hover {
+      border-color: var(--neutral-400);
+      background-color: var(--surface);
+    }
+
+    .service-btn[aria-checked="true"] {
+      background-color: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .service-btn-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      width: 100%;
+    }
+
+    .service-name {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .service-fee {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .service-meta {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    /* Pet & Owner Fields */
+    .pet-type-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .choice-btn {
+      flex: 1 1 0;
+      min-height: 48px;
+      padding: 8px 16px;
+      border-radius: var(--radius-control);
+      border: 1px solid var(--line);
+      background-color: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-body);
+      font-size: 16px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: center;
+      transition: background-color 180ms ease-out, border-color 180ms ease-out, color 180ms ease-out;
+    }
+
+    .choice-btn:hover {
+      border-color: var(--neutral-400);
+      background-color: var(--surface);
+    }
+
+    .choice-btn[aria-checked="true"] {
+      background-color: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-strong);
+      font-weight: 600;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .field-full {
+      grid-column: 1 / -1;
+    }
+
+    .field-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .text-input,
+    .text-area {
+      width: 100%;
+      padding: 16px;
+      border-radius: var(--radius-control);
+      border: 1px solid var(--line);
+      background-color: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 1.5;
+      transition: border-color 180ms ease-out, background-color 180ms ease-out;
+    }
+
+    .text-input {
+      height: 48px;
+      padding: 8px 16px;
+    }
+
+    .text-input:hover,
+    .text-area:hover {
+      border-color: var(--neutral-400);
+    }
+
+    .text-input:focus,
+    .text-area:focus {
+      background-color: var(--raised);
+      border-color: var(--accent);
+    }
+
+    .text-input::placeholder,
+    .text-area::placeholder {
+      color: var(--neutral-500);
+    }
+
+    .text-area {
+      min-height: 96px;
+      resize: vertical;
+    }
+
+    /* Day & Arrival Window Pickers */
+    .day-strip {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .day-btn {
+      padding: 8px;
+      min-height: 64px;
+      border-radius: var(--radius-control);
+      border: 1px solid var(--line);
+      background-color: var(--paper);
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: var(--font-body);
+      transition: background-color 180ms ease-out, border-color 180ms ease-out, color 180ms ease-out;
+    }
+
+    .day-btn:hover {
+      border-color: var(--neutral-400);
+      background-color: var(--surface);
+    }
+
+    .day-btn[aria-checked="true"] {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: var(--on-accent);
+    }
+
+    .day-dow {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .day-date {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .window-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .window-btn {
+      min-height: 48px;
+      padding: 8px 16px;
+      border-radius: var(--radius-control);
+      border: 1px solid var(--line);
+      background-color: var(--paper);
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-body);
+      transition: background-color 180ms ease-out, border-color 180ms ease-out, color 180ms ease-out;
+    }
+
+    .window-btn:hover:not(:disabled) {
+      border-color: var(--neutral-400);
+      background-color: var(--surface);
+    }
+
+    .window-btn[aria-checked="true"] {
+      background-color: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-strong);
+    }
+
+    .window-btn:disabled {
+      background-color: var(--neutral-100);
+      border-color: var(--neutral-200);
+      color: var(--neutral-700);
+      cursor: not-allowed;
+    }
+
+    .window-time {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .window-state {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .window-btn[aria-checked="true"] .window-state {
+      color: var(--accent-strong);
+      font-weight: 600;
+    }
+
+    .window-btn:disabled .window-state {
+      color: var(--neutral-700);
+    }
+
+    /* Summary & Primary CTA */
+    .summary-box {
+      background-color: var(--surface);
+      border-radius: var(--radius-control);
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+
+    .summary-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 16px;
+    }
+
+    .summary-line {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 16px;
+    }
+
+    .summary-line-label {
+      color: var(--muted);
+    }
+
+    .summary-line-val {
+      font-family: var(--font-mono);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .summary-total-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .summary-total-label {
+      font-weight: 600;
+      font-size: 16px;
+      color: var(--ink);
+    }
+
+    .summary-total-note {
+      font-size: 13px;
+      color: var(--muted);
+      display: block;
+    }
+
+    .summary-total-amount {
+      font-family: var(--font-mono);
+      font-size: 24px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .form-error {
+      background-color: var(--danger-soft);
+      color: var(--danger);
+      border-radius: var(--radius-control);
+      padding: 16px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    .form-error.is-visible {
+      display: block;
+    }
+
+    .btn-primary {
+      width: 100%;
+      min-height: 48px;
+      padding: 16px 24px;
+      border: none;
+      border-radius: var(--radius-control);
+      background-color: var(--accent);
+      color: var(--on-accent);
+      font-family: var(--font-body);
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background-color 180ms ease-out;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--accent-strong);
+    }
+
+    .cta-footnote {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 16px;
+      text-align: center;
+    }
+
+    /* Confirmation State */
+    .confirmation-panel {
+      display: none;
+    }
+
+    .confirmation-panel.is-visible {
+      display: block;
+    }
+
+    .booking-form-wrap.is-hidden {
+      display: none;
+    }
+
+    .confirm-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: var(--radius-control);
+      background-color: var(--success-soft);
+      color: var(--success);
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+
+    .confirm-title {
+      font-size: 32px;
+      line-height: 1.15;
+      margin-bottom: 16px;
+    }
+
+    .confirm-copy {
+      font-size: 16px;
+      color: var(--muted);
+      margin-bottom: 24px;
+    }
+
+    .confirm-details {
+      background-color: var(--surface);
+      border-radius: var(--radius-control);
+      padding: 24px;
+      margin-bottom: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .confirm-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 16px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .confirm-row:last-child {
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    /* Section Headings */
+    .section-heading {
+      font-size: 32px;
+      line-height: 1.15;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+
+    .section-copy {
+      font-size: 16px;
+      line-height: 1.5;
+      color: var(--muted);
+      max-width: 64ch;
+    }
+
+    /* Band 2: Fee Schedule Table */
+    .table-head-row {
+      margin-bottom: 32px;
+    }
+
+    .table-wrap {
+      background-color: var(--raised);
+      border-radius: var(--radius-container);
+      box-shadow: var(--shadow-raised);
+      overflow-x: auto;
+    }
+
+    .fee-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    .fee-table thead th {
+      background-color: var(--neutral-50);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .fee-table tbody td {
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--line);
+      font-size: 16px;
+      vertical-align: middle;
+    }
+
+    .fee-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .fee-table tbody tr:hover {
+      background-color: var(--paper);
+    }
+
+    .table-service-name {
+      font-weight: 600;
+      color: var(--ink);
+      display: block;
+    }
+
+    .table-service-desc {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .table-num {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .table-unit {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .table-select-btn {
+      padding: 8px 16px;
+      min-height: 44px;
+      border-radius: var(--radius-control);
+      border: 1px solid var(--line);
+      background-color: var(--paper);
+      color: var(--accent);
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 180ms ease-out, border-color 180ms ease-out;
+    }
+
+    .table-select-btn:hover {
+      background-color: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .fee-note-bar {
+      margin-top: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* Band 3: Doctor Profile & House-Call Timeline */
+    .doctor-card {
+      background-color: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-container);
+      padding: 32px;
+    }
+
+    .doctor-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .doctor-monogram {
+      width: 64px;
+      height: 64px;
+      border-radius: var(--radius-control);
+      background-color: var(--accent);
+      color: var(--on-accent);
+      font-family: var(--font-display);
+      font-size: 24px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .doctor-name {
+      font-size: 24px;
+      line-height: 1.2;
+      margin-bottom: 8px;
+    }
+
+    .doctor-cred {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .doctor-bio {
+      font-size: 16px;
+      line-height: 1.5;
+      color: var(--ink);
+      margin-bottom: 24px;
+    }
+
+    .cred-list {
+      list-style: none;
+      border-top: 1px solid var(--line);
+      padding-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .cred-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 13px;
+    }
+
+    .cred-key {
+      color: var(--muted);
+    }
+
+    .cred-val {
+      color: var(--ink);
+      font-weight: 600;
+      text-align: right;
+    }
+
+    /* Visit Day Steps */
+    .steps-list {
+      list-style: none;
+      margin-top: 24px;
+      border-top: 1px solid var(--line);
+    }
+
+    .steps-item {
+      display: grid;
+      grid-template-columns: 48px minmax(0, 1fr);
+      gap: 24px;
+      padding: 24px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .step-index {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .step-item-title {
+      font-family: var(--font-display);
+      font-size: 20px;
+      line-height: 1.2;
+      margin-bottom: 8px;
+      color: var(--ink);
+    }
+
+    .step-item-body {
+      font-size: 16px;
+      color: var(--muted);
+      max-width: 60ch;
+    }
+
+    /* Band 4: FAQ Accordion */
+    .faq-card {
+      background-color: var(--raised);
+      border-radius: var(--radius-container);
+      box-shadow: var(--shadow-raised);
+      padding: 8px 24px;
+    }
+
+    .faq-item {
+      border-bottom: 1px solid var(--line);
+    }
+
+    .faq-item:last-child {
+      border-bottom: none;
+    }
+
+    .faq-summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 24px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .faq-summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .faq-chevron {
+      color: var(--accent);
+      flex-shrink: 0;
+      transition: transform 180ms ease-out;
+    }
+
+    .faq-item[open] .faq-chevron {
+      transform: rotate(180deg);
+    }
+
+    .faq-answer {
+      padding-bottom: 24px;
+      font-size: 16px;
+      color: var(--muted);
+      max-width: 64ch;
+    }
+
+    .faq-call-box {
+      margin-top: 24px;
+      padding-top: 24px;
+      border-top: 1px solid var(--line);
+    }
+
+    .faq-call-label {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .faq-call-link {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    /* Band 5: Deep Ink Footer */
+    .footer-callout {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 32px;
+      padding-bottom: 48px;
+      border-bottom: 1px solid var(--neutral-700);
+      margin-bottom: 48px;
+    }
+
+    .footer-headline {
+      font-family: var(--font-display);
+      font-size: 32px;
+      line-height: 1.15;
+      color: var(--on-accent);
+      margin-bottom: 8px;
+    }
+
+    .footer-sub {
+      font-size: 16px;
+      color: var(--neutral-300);
+    }
+
+    .footer-cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 16px 24px;
+      border-radius: var(--radius-control);
+      background-color: var(--accent);
+      color: var(--on-accent);
+      font-size: 16px;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: background-color 180ms ease-out;
+    }
+
+    .footer-cta:hover {
+      background-color: var(--accent-strong);
+      color: var(--on-accent);
+    }
+
+    .footer-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 32px;
+      margin-bottom: 32px;
+    }
+
+    .footer-col-title {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 400;
+      color: var(--on-accent);
+      margin-bottom: 16px;
+    }
+
+    .footer-text {
+      font-size: 16px;
+      color: var(--neutral-300);
+      margin-bottom: 8px;
+    }
+
+    .footer-link {
+      color: var(--on-accent);
+      font-family: var(--font-mono);
+      font-size: 16px;
+    }
+
+    .footer-link:hover {
+      color: var(--neutral-200);
+    }
+
+    .footer-bottom {
+      padding-top: 24px;
+      border-top: 1px solid var(--neutral-800);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 13px;
+      color: var(--neutral-400);
+    }
+
+    /* Responsive */
+    @media (max-width: 1024px) {
+      .col-3,
+      .col-4,
+      .col-5,
+      .col-7,
+      .col-8 {
+        grid-column: span 12;
+      }
+
+      .header-nav {
+        display: none;
+      }
+
+      .hero-headline {
+        font-size: 40px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        padding: 0 16px;
+      }
+
+      .band-paper,
+      .band-surface,
+      .band-ink {
+        padding: 48px 0;
+      }
+
+      .header-hours {
+        display: none;
+      }
+
+      .hero-headline {
+        font-size: 32px;
+      }
+
+      .booking-panel {
+        padding: 24px 16px;
+      }
+
+      .service-grid,
+      .field-grid,
+      .window-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .day-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .panel-header,
+      .footer-callout,
+      .fee-note-bar,
+      .footer-bottom {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .zip-checker-row {
+        flex-direction: column;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      *,
+      *::before,
+      *::after {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a href="#book" class="skip-link">Skip to house-call booking</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#book" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5L12 3l9 7.5" />
+            <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
+            <path d="M12 11v6" />
+            <path d="M9 14h6" />
+          </svg>
+        </span>
+        <span>
+          <span class="brand-title">Hearthside Mobile Vet</span>
+          <span class="brand-location">House-call clinic · Austin, TX</span>
+        </span>
+      </a>
+
+      <nav class="header-nav" aria-label="Primary navigation">
+        <a href="#fees">Visit fees</a>
+        <a href="#doctor">Dr. Maya Osei</a>
+        <a href="#how-it-works">How it works</a>
+        <a href="#faq">Questions</a>
+      </nav>
+
+      <div class="header-contact">
+        <span class="header-hours">Mon–Sat · 8:00 AM–6:00 PM</span>
+        <a href="tel:5125550184" class="header-phone" aria-label="Call Hearthside Mobile Vet at 512-555-0184">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+          </svg>
+          (512) 555-0184
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Band 1: Hero + Live Austin Route & Booking Panel -->
+    <section id="book" class="band-paper" aria-labelledby="hero-heading">
+      <div class="container grid-12">
+        <div class="col-5">
+          <p class="hero-kicker">Austin house-call veterinary clinic</p>
+          <h1 id="hero-heading" class="hero-headline">Calm vet visits on your own living-room floor.</h1>
+          <p class="hero-copy">
+            Dr. Maya Osei brings exams, vaccines, lab work, and gentle senior care straight to Austin homes. Pick a 90-minute arrival window online with no deposit due today.
+          </p>
+
+          <div class="route-card" aria-labelledby="route-card-heading">
+            <div class="route-card-head">
+              <h2 id="route-card-heading" class="route-card-title">Check your Austin neighbourhood</h2>
+              <span class="route-card-tag">Mon–Sat routes</span>
+            </div>
+
+            <div class="zip-checker-row">
+              <label for="hero-zip-input" class="skip-link">Austin ZIP code</label>
+              <input
+                id="hero-zip-input"
+                type="text"
+                inputmode="numeric"
+                maxlength="5"
+                class="zip-checker-input"
+                placeholder="Enter Austin ZIP (e.g. 78704)"
+                value="78704"
+                aria-label="Enter your Austin ZIP code"
+              />
+              <button type="button" id="hero-zip-btn" class="btn-secondary">Check route</button>
+            </div>
+
+            <div id="hero-coverage-banner" class="coverage-banner is-success" role="status" aria-live="polite">
+              <strong>Covered · South Congress &amp; Zilker (78704)</strong>
+              Standard $35 house-call travel fee. Next open route: Tue &amp; Fri with 90-minute arrival windows.
+            </div>
+
+            <ul class="route-list" aria-label="Weekly Austin neighbourhood routes">
+              <li class="route-item" data-zone="central">
+                <span class="route-days">Mon &amp; Thu</span>
+                <span class="route-area">Central &amp; East</span>
+                <span class="route-zips">78701, 78702, 78703, 78723, 78751</span>
+              </li>
+              <li class="route-item is-highlighted" data-zone="south">
+                <span class="route-days">Tue &amp; Fri</span>
+                <span class="route-area">South &amp; Barton Hills</span>
+                <span class="route-zips">78704, 78745, 78746, 78748</span>
+              </li>
+              <li class="route-item" data-zone="north">
+                <span class="route-days">Wed &amp; Sat</span>
+                <span class="route-area">North &amp; Circle C</span>
+                <span class="route-zips">78731, 78739, 78757, 78758</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="trust-strip">
+            <span class="trust-lead">Dr. Maya Osei, DVM</span>
+            <span class="trust-detail">Licensed in Texas · 8 years in small-animal house-call practice · Flat $35 travel fee</span>
+          </div>
+        </div>
+
+        <div class="col-7">
+          <div class="booking-panel">
+            <div id="booking-form-wrap" class="booking-form-wrap">
+              <div class="panel-header">
+                <h2 class="panel-title">Book a house-call visit</h2>
+                <span class="panel-status">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20 6L9 17l-5-5" />
+                  </svg>
+                  No deposit today
+                </span>
+              </div>
+
+              <form id="booking-form" novalidate>
+                <!-- Step 1: Visit type -->
+                <div class="form-section">
+                  <div class="form-section-head">
+                    <h3 class="step-label">1. Choose visit type</h3>
+                    <span class="step-hint">Plus flat $35 travel fee</span>
+                  </div>
+
+                  <div class="service-grid" role="radiogroup" aria-label="Visit type">
+                    <button type="button" class="service-btn" role="radio" aria-checked="true" data-id="wellness" data-name="Wellness exam &amp; vaccines" data-price="115">
+                      <span class="service-btn-top">
+                        <span class="service-name">Wellness exam &amp; vaccines</span>
+                        <span class="service-fee">$115</span>
+                      </span>
+                      <span class="service-meta">Nose-to-tail exam, core boosters, parasite plan · 45 min</span>
+                    </button>
+
+                    <button type="button" class="service-btn" role="radio" aria-checked="false" data-id="sick" data-name="Sick or urgent visit" data-price="135">
+                      <span class="service-btn-top">
+                        <span class="service-name">Sick or urgent visit</span>
+                        <span class="service-fee">$135</span>
+                      </span>
+                      <span class="service-meta">Ear infections, GI upset, limping, skin flare-ups · 45 min</span>
+                    </button>
+
+                    <button type="button" class="service-btn" role="radio" aria-checked="false" data-id="puppy" data-name="Puppy or kitten first visit" data-price="125">
+                      <span class="service-btn-top">
+                        <span class="service-name">Puppy or kitten first visit</span>
+                        <span class="service-fee">$125</span>
+                      </span>
+                      <span class="service-meta">First exam, vaccine schedule, feeding &amp; socialization · 60 min</span>
+                    </button>
+
+                    <button type="button" class="service-btn" role="radio" aria-checked="false" data-id="senior" data-name="Senior comfort &amp; mobility" data-price="140">
+                      <span class="service-btn-top">
+                        <span class="service-name">Senior comfort &amp; mobility</span>
+                        <span class="service-fee">$140</span>
+                      </span>
+                      <span class="service-meta">Joint check, pain plan, home comfort adjustments · 60 min</span>
+                    </button>
+
+                    <button type="button" class="service-btn" role="radio" aria-checked="false" data-id="lab" data-name="At-home lab panel" data-price="95">
+                      <span class="service-btn-top">
+                        <span class="service-name">At-home lab panel</span>
+                        <span class="service-fee">$95</span>
+                      </span>
+                      <span class="service-meta">Calm bloodwork, urinalysis, or fecal draw at home · 30 min</span>
+                    </button>
+
+                    <button type="button" class="service-btn" role="radio" aria-checked="false" data-id="farewell" data-name="Peaceful in-home farewell" data-price="325">
+                      <span class="service-btn-top">
+                        <span class="service-name">Peaceful in-home farewell</span>
+                        <span class="service-fee">$325</span>
+                      </span>
+                      <span class="service-meta">Unhurried, compassionate home euthanasia · 90 min</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Step 2: Route day & arrival window -->
+                <div class="form-section">
+                  <div class="form-section-head">
+                    <h3 class="step-label">2. Pick day &amp; 90-minute arrival window</h3>
+                    <span class="step-hint">Mon–Sat · 8:00 AM–6:00 PM</span>
+                  </div>
+
+                  <div class="day-strip" role="radiogroup" aria-label="Preferred visit day">
+                    <button type="button" class="day-btn" role="radio" aria-checked="false" data-day="Mon, May 4" data-zone="central">
+                      <span class="day-dow">Mon</span>
+                      <span class="day-date">May 4</span>
+                    </button>
+                    <button type="button" class="day-btn" role="radio" aria-checked="true" data-day="Tue, May 5" data-zone="south">
+                      <span class="day-dow">Tue</span>
+                      <span class="day-date">May 5</span>
+                    </button>
+                    <button type="button" class="day-btn" role="radio" aria-checked="false" data-day="Wed, May 6" data-zone="north">
+                      <span class="day-dow">Wed</span>
+                      <span class="day-date">May 6</span>
+                    </button>
+                    <button type="button" class="day-btn" role="radio" aria-checked="false" data-day="Thu, May 7" data-zone="central">
+                      <span class="day-dow">Thu</span>
+                      <span class="day-date">May 7</span>
+                    </button>
+                    <button type="button" class="day-btn" role="radio" aria-checked="false" data-day="Fri, May 8" data-zone="south">
+                      <span class="day-dow">Fri</span>
+                      <span class="day-date">May 8</span>
+                    </button>
+                    <button type="button" class="day-btn" role="radio" aria-checked="false" data-day="Sat, May 9" data-zone="north">
+                      <span class="day-dow">Sat</span>
+                      <span class="day-date">May 9</span>
+                    </button>
+                  </div>
+
+                  <div class="window-grid" role="radiogroup" aria-label="90-minute arrival window">
+                    <button type="button" class="window-btn" role="radio" aria-checked="false" data-window="8:00 AM – 9:30 AM">
+                      <span class="window-time">8:00 – 9:30 AM</span>
+                      <span class="window-state">Open</span>
+                    </button>
+                    <button type="button" class="window-btn" role="radio" aria-checked="true" data-window="10:00 AM – 11:30 AM">
+                      <span class="window-time">10:00 – 11:30 AM</span>
+                      <span class="window-state">Open</span>
+                    </button>
+                    <button type="button" class="window-btn" role="radio" aria-checked="false" data-window="1:00 PM – 2:30 PM" disabled>
+                      <span class="window-time">1:00 – 2:30 PM</span>
+                      <span class="window-state">Booked</span>
+                    </button>
+                    <button type="button" class="window-btn" role="radio" aria-checked="false" data-window="3:30 PM – 5:00 PM">
+                      <span class="window-time">3:30 – 5:00 PM</span>
+                      <span class="window-state">Open</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Step 3: Pet & home details -->
+                <div class="form-section">
+                  <div class="form-section-head">
+                    <h3 class="step-label">3. Your pet &amp; Austin address</h3>
+                    <span class="step-hint">We text 30 min before arrival</span>
+                  </div>
+
+                  <div class="pet-type-row" role="radiogroup" aria-label="Pet species">
+                    <button type="button" class="choice-btn" role="radio" aria-checked="true" data-species="Dog">Dog</button>
+                    <button type="button" class="choice-btn" role="radio" aria-checked="false" data-species="Cat">Cat</button>
+                    <button type="button" class="choice-btn" role="radio" aria-checked="false" data-species="Dog &amp; Cat">Dog &amp; Cat</button>
+                  </div>
+
+                  <div class="field-grid">
+                    <div class="field">
+                      <label for="pet-name" class="field-label">Pet name(s)</label>
+                      <input id="pet-name" name="petName" type="text" class="text-input" placeholder="e.g. Biscuit" required />
+                    </div>
+                    <div class="field">
+                      <label for="owner-name" class="field-label">Your name</label>
+                      <input id="owner-name" name="ownerName" type="text" class="text-input" placeholder="e.g. Hannah Morales" required />
+                    </div>
+                    <div class="field">
+                      <label for="owner-phone" class="field-label">Mobile phone (for arrival texts)</label>
+                      <input id="owner-phone" name="ownerPhone" type="tel" class="text-input" placeholder="(512) 555-0142" required />
+                    </div>
+                    <div class="field">
+                      <label for="booking-zip" class="field-label">Austin ZIP code</label>
+                      <input id="booking-zip" name="zip" type="text" inputmode="numeric" maxlength="5" class="text-input mono" value="78704" required />
+                    </div>
+                    <div class="field field-full">
+                      <label for="street-address" class="field-label">Street address &amp; gate/parking notes</label>
+                      <input id="street-address" name="address" type="text" class="text-input" placeholder="e.g. 1408 S 3rd St, driveway parking available" required />
+                    </div>
+                    <div class="field field-full">
+                      <label for="visit-notes" class="field-label">Symptoms, shyness, or vaccine notes (optional)</label>
+                      <textarea id="visit-notes" name="notes" class="text-area" placeholder="Tell Dr. Osei if your pet is nervous with strangers or needs a specific booster."></textarea>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Live Summary & Submit -->
+                <div class="summary-box" aria-live="polite">
+                  <div class="summary-lines">
+                    <div class="summary-line">
+                      <span id="summary-service-label" class="summary-line-label">Wellness exam &amp; vaccines</span>
+                      <span id="summary-service-price" class="summary-line-val">$115</span>
+                    </div>
+                    <div class="summary-line">
+                      <span class="summary-line-label">Austin house-call travel fee</span>
+                      <span class="summary-line-val">$35</span>
+                    </div>
+                    <div class="summary-line">
+                      <span class="summary-line-label">Arrival window</span>
+                      <span id="summary-window-val" class="summary-line-val">Tue, May 5 · 10:00 – 11:30 AM</span>
+                    </div>
+                  </div>
+
+                  <div class="summary-total-row">
+                    <div>
+                      <span class="summary-total-label">Estimated visit total</span>
+                      <span class="summary-total-note">Due at the end of your visit · $0 charged today</span>
+                    </div>
+                    <span id="summary-total-amount" class="summary-total-amount">$150</span>
+                  </div>
+                </div>
+
+                <div id="form-error" class="form-error" role="alert"></div>
+
+                <button type="submit" id="submit-btn" class="btn-primary">
+                  Request house-call visit — $150
+                </button>
+                <p class="cta-footnote">
+                  Need a same-day urgent slot? Call Dr. Osei’s clinic line at <a href="tel:5125550184" class="mono">(512) 555-0184</a>.
+                </p>
+              </form>
+            </div>
+
+            <!-- Instant Confirmation State -->
+            <div id="confirmation-panel" class="confirmation-panel" aria-live="polite">
+              <span class="confirm-badge">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20 6L9 17l-5-5" />
+                </svg>
+                House-call request received
+              </span>
+              <h2 class="confirm-title">We’ve reserved your arrival window.</h2>
+              <p class="confirm-copy">
+                Dr. Maya Osei will text a route confirmation to your phone shortly and send a 30-minute heads-up on visit day. Nothing was charged today.
+              </p>
+
+              <div class="confirm-details">
+                <div class="confirm-row">
+                  <span class="summary-line-label">Booking reference</span>
+                  <span id="confirm-ref" class="summary-line-val">HMV-4821</span>
+                </div>
+                <div class="confirm-row">
+                  <span class="summary-line-label">Visit type</span>
+                  <span id="confirm-service" class="summary-line-val">Wellness exam &amp; vaccines</span>
+                </div>
+                <div class="confirm-row">
+                  <span class="summary-line-label">Patient</span>
+                  <span id="confirm-pet" class="summary-line-val">Biscuit (Dog)</span>
+                </div>
+                <div class="confirm-row">
+                  <span class="summary-line-label">Arrival window</span>
+                  <span id="confirm-when" class="summary-line-val">Tue, May 5 · 10:00 – 11:30 AM</span>
+                </div>
+                <div class="confirm-row">
+                  <span class="summary-line-label">Austin address</span>
+                  <span id="confirm-address" class="summary-line-val">1408 S 3rd St, Austin, TX 78704</span>
+                </div>
+                <div class="confirm-row">
+                  <span class="summary-line-label">Estimated total (paid after visit)</span>
+                  <span id="confirm-total" class="summary-line-val">$150</span>
+                </div>
+              </div>
+
+              <button type="button" id="reset-booking-btn" class="btn-secondary">Book another visit</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Band 2: Transparent Fee Schedule Table -->
+    <section id="fees" class="band-surface" aria-labelledby="fees-heading">
+      <div class="container">
+        <div class="grid-12 table-head-row">
+          <div class="col-5">
+            <h2 id="fees-heading" class="section-heading">Clear house-call pricing, before we knock.</h2>
+          </div>
+          <div class="col-7">
+            <p class="section-copy">
+              Every appointment includes one flat $35 Austin house-call travel fee per home visit—never per pet. Vaccines, lab panels, and medications are quoted clearly before anything is administered.
+            </p>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="fee-table">
+            <thead>
+              <tr>
+                <th scope="col">Visit type</th>
+                <th scope="col">Time at home</th>
+                <th scope="col">Visit fee</th>
+                <th scope="col">Total with $35 travel</th>
+                <th scope="col">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <span class="table-service-name">Wellness exam &amp; vaccines</span>
+                  <span class="table-service-desc">Full physical exam, core boosters, heartworm and flea/tick review</span>
+                </td>
+                <td class="table-num">45 <span class="table-unit">min</span></td>
+                <td class="table-num">$115</td>
+                <td class="table-num">$150</td>
+                <td><button type="button" class="table-select-btn" data-select-service="wellness">Select visit</button></td>
+              </tr>
+              <tr>
+                <td>
+                  <span class="table-service-name">Sick or urgent visit</span>
+                  <span class="table-service-desc">Targeted exam for ear infections, stomach upset, limping, or skin issues</span>
+                </td>
+                <td class="table-num">45 <span class="table-unit">min</span></td>
+                <td class="table-num">$135</td>
+                <td class="table-num">$170</td>
+                <td><button type="button" class="table-select-btn" data-select-service="sick">Select visit</button></td>
+              </tr>
+              <tr>
+                <td>
+                  <span class="table-service-name">Puppy or kitten first visit</span>
+                  <span class="table-service-desc">Gentle first exam, booster schedule, deworming, and home care Q&amp;A</span>
+                </td>
+                <td class="table-num">60 <span class="table-unit">min</span></td>
+                <td class="table-num">$125</td>
+                <td class="table-num">$160</td>
+                <td><button type="button" class="table-select-btn" data-select-service="puppy">Select visit</button></td>
+              </tr>
+              <tr>
+                <td>
+                  <span class="table-service-name">Senior comfort &amp; mobility</span>
+                  <span class="table-service-desc">Arthritis assessment, pain-control plan, and aging-in-place guidance</span>
+                </td>
+                <td class="table-num">60 <span class="table-unit">min</span></td>
+                <td class="table-num">$140</td>
+                <td class="table-num">$175</td>
+                <td><button type="button" class="table-select-btn" data-select-service="senior">Select visit</button></td>
+              </tr>
+              <tr>
+                <td>
+                  <span class="table-service-name">At-home lab panel</span>
+                  <span class="table-service-desc">Quiet blood draw, urinalysis, or fecal sample sent to our reference lab</span>
+                </td>
+                <td class="table-num">30 <span class="table-unit">min</span></td>
+                <td class="table-num">$95</td>
+                <td class="table-num">$130</td>
+                <td><button type="button" class="table-select-btn" data-select-service="lab">Select visit</button></td>
+              </tr>
+              <tr>
+                <td>
+                  <span class="table-service-name">Peaceful in-home farewell</span>
+                  <span class="table-service-desc">Private, unhurried home euthanasia with sedation and aftercare options</span>
+                </td>
+                <td class="table-num">90 <span class="table-unit">min</span></td>
+                <td class="table-num">$325</td>
+                <td class="table-num">$360</td>
+                <td><button type="button" class="table-select-btn" data-select-service="farewell">Select visit</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="fee-note-bar">
+          <span>No deposit required to reserve a window. Payment is collected at the end of your appointment.</span>
+          <span class="mono">Mon–Sat · 8:00 AM–6:00 PM · (512) 555-0184</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Band 3: Meet Dr. Maya Osei & How a House Call Works -->
+    <section id="doctor" class="band-paper" aria-labelledby="doctor-heading">
+      <div class="container grid-12">
+        <div class="col-5">
+          <div class="doctor-card">
+            <div class="doctor-header">
+              <div class="doctor-monogram" aria-hidden="true">MO</div>
+              <div>
+                <h2 id="doctor-heading" class="doctor-name">Dr. Maya Osei, DVM</h2>
+                <p class="doctor-cred">Texas-licensed veterinarian · Austin, TX</p>
+              </div>
+            </div>
+
+            <p class="doctor-bio">
+              After eight years practicing small-animal house-call medicine, Dr. Osei founded Hearthside Mobile Vet so Austin dogs and cats can receive thorough care without car anxiety, slippery exam tables, or barking waiting rooms.
+            </p>
+
+            <ul class="cred-list">
+              <li class="cred-item">
+                <span class="cred-key">Licensure</span>
+                <span class="cred-val">Licensed in Texas (DVM)</span>
+              </li>
+              <li class="cred-item">
+                <span class="cred-key">Experience</span>
+                <span class="cred-val">8 years small-animal house calls</span>
+              </li>
+              <li class="cred-item">
+                <span class="cred-key">Hours</span>
+                <span class="cred-val mono">Mon–Sat · 8:00 AM–6:00 PM</span>
+              </li>
+              <li class="cred-item">
+                <span class="cred-key">Direct clinic phone</span>
+                <span class="cred-val mono"><a href="tel:5125550184">(512) 555-0184</a></span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div id="how-it-works" class="col-7">
+          <h2 class="section-heading">What happens on visit day.</h2>
+          <p class="section-copy">
+            Most pets relax within five minutes when they stay in their own territory. Here is how each home appointment unfolds from booking to follow-up.
+          </p>
+
+          <ol class="steps-list">
+            <li class="steps-item">
+              <span class="step-index">01</span>
+              <div>
+                <h3 class="step-item-title">Route confirmation and 30-minute arrival text</h3>
+                <p class="step-item-body">
+                  Once you pick your 90-minute arrival window, we group nearby Austin stops to keep travel calm and predictable. You receive a text 30 minutes before Dr. Osei pulls up.
+                </p>
+              </div>
+            </li>
+            <li class="steps-item">
+              <span class="step-index">02</span>
+              <div>
+                <h3 class="step-item-title">Unhurried exam on the rug, porch, or couch</h3>
+                <p class="step-item-body">
+                  Dr. Osei arrives with portable exam instruments, vaccines, and lab supplies in one quiet bag. Shy cats can be examined in a small bedroom; anxious dogs can greet outside first.
+                </p>
+              </div>
+            </li>
+            <li class="steps-item">
+              <span class="step-index">03</span>
+              <div>
+                <h3 class="step-item-title">Written care notes and digital vaccine records</h3>
+                <p class="step-item-body">
+                  Before leaving, Dr. Osei reviews every finding in plain language, emails your pet’s medical summary and vaccine certificates, and settles your invoice on site.
+                </p>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- Band 4: Frequently Asked Questions -->
+    <section id="faq" class="band-surface" aria-labelledby="faq-heading">
+      <div class="container grid-12">
+        <div class="col-4">
+          <h2 id="faq-heading" class="section-heading">Questions Austin pet owners ask first.</h2>
+          <p class="section-copy">
+            Straight answers about multi-pet homes, arrival windows, and what Dr. Osei handles at home versus a hospital.
+          </p>
+          <div class="faq-call-box">
+            <span class="faq-call-label">Prefer to ask by phone?</span>
+            <a href="tel:5125550184" class="faq-call-link">(512) 555-0184</a>
+          </div>
+        </div>
+
+        <div class="col-8">
+          <div class="faq-card">
+            <details class="faq-item" open>
+              <summary class="faq-summary">
+                <span>How do 90-minute arrival windows work in Austin traffic?</span>
+                <svg class="faq-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M6 9l6 6 6-6" />
+                </svg>
+              </summary>
+              <p class="faq-answer">
+                We cluster appointments by Austin neighbourhood—Central &amp; East on Mon/Thu, South &amp; Barton Hills on Tue/Fri, and North &amp; Circle C on Wed/Sat—so Dr. Osei spends time with your pet instead of sitting on I-35. You always get a text 30 minutes before arrival.
+              </p>
+            </details>
+
+            <details class="faq-item">
+              <summary class="faq-summary">
+                <span>Do I pay a deposit when I book online?</span>
+                <svg class="faq-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M6 9l6 6 6-6" />
+                </svg>
+              </summary>
+              <p class="faq-answer">
+                No. There is no deposit today and no card required to reserve your arrival window. You pay the visit fee plus the $35 house-call travel fee after Dr. Osei completes the exam.
+              </p>
+            </details>
+
+            <details class="faq-item">
+              <summary class="faq-summary">
+                <span>Can Dr. Osei see more than one pet during the same house call?</span>
+                <svg class="faq-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M6 9l6 6 6-6" />
+                </svg>
+              </summary>
+              <p class="faq-answer">
+                Yes. List every pet’s name in the booking form above so we block enough time. You only pay the $35 house-call travel fee once per home visit.
+              </p>
+            </details>
+
+            <details class="faq-item">
+              <summary class="faq-summary">
+                <span>What if my dog or cat needs X-rays, dental surgery, or emergency hospitalization?</span>
+                <svg class="faq-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M6 9l6 6 6-6" />
+                </svg>
+              </summary>
+              <p class="faq-answer">
+                Hearthside Mobile Vet handles preventive care, sick exams, senior comfort, lab panels, and in-home farewells. If your pet needs imaging, surgery, or overnight monitoring, Dr. Osei coordinates a direct handoff with a trusted Austin veterinary hospital and sends your records ahead.
+              </p>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Band 5: Deep Ink Footer -->
+  <footer class="band-ink">
+    <div class="container">
+      <div class="footer-callout">
+        <div>
+          <h2 class="footer-headline">Ready for a calmer vet visit at home?</h2>
+          <p class="footer-sub">Check your Austin ZIP and pick a 90-minute arrival window—no deposit today.</p>
+        </div>
+        <a href="#book" class="footer-cta">Book a house-call visit</a>
+      </div>
+
+      <div class="footer-grid">
+        <div class="col-5">
+          <h3 class="footer-col-title">Hearthside Mobile Vet</h3>
+          <p class="footer-text">House-call veterinary clinic serving dogs and cats across Austin, TX.</p>
+          <p class="footer-text">Dr. Maya Osei, DVM · Licensed in Texas · 8 years in small-animal house-call practice.</p>
+        </div>
+
+        <div class="col-4">
+          <h3 class="footer-col-title">Hours &amp; booking</h3>
+          <p class="footer-text mono">Mon–Sat · 8:00 AM–6:00 PM</p>
+          <p class="footer-text">90-minute arrival windows · Flat $35 travel fee</p>
+        </div>
+
+        <div class="col-3">
+          <h3 class="footer-col-title">Clinic phone</h3>
+          <p class="footer-text"><a href="tel:5125550184" class="footer-link">(512) 555-0184</a></p>
+          <p class="footer-text">Austin, TX</p>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>Hearthside Mobile Vet · Austin, TX</span>
+        <span>Online house-call booking · No deposit today</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var TRAVEL_FEE = 35;
+
+      var AUSTIN_ZIPS = {
+        "78701": { area: "Downtown Austin", zone: "central", days: "Mon & Thu" },
+        "78702": { area: "East Austin", zone: "central", days: "Mon & Thu" },
+        "78703": { area: "Clarksville & Tarrytown", zone: "central", days: "Mon & Thu" },
+        "78704": { area: "South Congress & Zilker", zone: "south", days: "Tue & Fri" },
+        "78705": { area: "Central Campus & Hyde Park", zone: "central", days: "Mon & Thu" },
+        "78722": { area: "Cherrywood", zone: "central", days: "Mon & Thu" },
+        "78723": { area: "Mueller & Windsor Park", zone: "central", days: "Mon & Thu" },
+        "78731": { area: "Northwest Hills", zone: "north", days: "Wed & Sat" },
+        "78739": { area: "Circle C Ranch", zone: "north", days: "Wed & Sat" },
+        "78745": { area: "South Austin", zone: "south", days: "Tue & Fri" },
+        "78746": { area: "Barton Hills & Westlake", zone: "south", days: "Tue & Fri" },
+        "78748": { area: "South Manchaca", zone: "south", days: "Tue & Fri" },
+        "78751": { area: "Hyde Park & North Loop", zone: "central", days: "Mon & Thu" },
+        "78756": { area: "Rosedale & Brentwood", zone: "north", days: "Wed & Sat" },
+        "78757": { area: "Allandale & Crestview", zone: "north", days: "Wed & Sat" },
+        "78758": { area: "North Burnet & Domain", zone: "north", days: "Wed & Sat" }
+      };
+
+      var state = {
+        serviceId: "wellness",
+        serviceName: "Wellness exam & vaccines",
+        servicePrice: 115,
+        day: "Tue, May 5",
+        window: "10:00 AM – 11:30 AM",
+        species: "Dog",
+        zip: "78704"
+      };
+
+      var serviceButtons = Array.prototype.slice.call(document.querySelectorAll(".service-btn"));
+      var dayButtons = Array.prototype.slice.call(document.querySelectorAll(".day-btn"));
+      var windowButtons = Array.prototype.slice.call(document.querySelectorAll(".window-btn"));
+      var speciesButtons = Array.prototype.slice.call(document.querySelectorAll(".choice-btn"));
+      var tableSelectButtons = Array.prototype.slice.call(document.querySelectorAll(".table-select-btn"));
+      var routeItems = Array.prototype.slice.call(document.querySelectorAll(".route-item"));
+
+      var heroZipInput = document.getElementById("hero-zip-input");
+      var heroZipBtn = document.getElementById("hero-zip-btn");
+      var heroCoverageBanner = document.getElementById("hero-coverage-banner");
+      var bookingZipInput = document.getElementById("booking-zip");
+
+      var summaryServiceLabel = document.getElementById("summary-service-label");
+      var summaryServicePrice = document.getElementById("summary-service-price");
+      var summaryWindowVal = document.getElementById("summary-window-val");
+      var summaryTotalAmount = document.getElementById("summary-total-amount");
+      var submitBtn = document.getElementById("submit-btn");
+
+      var bookingForm = document.getElementById("booking-form");
+      var bookingFormWrap = document.getElementById("booking-form-wrap");
+      var confirmationPanel = document.getElementById("confirmation-panel");
+      var formError = document.getElementById("form-error");
+      var resetBookingBtn = document.getElementById("reset-booking-btn");
+
+      function updateSummary() {
+        var total = state.servicePrice + TRAVEL_FEE;
+        summaryServiceLabel.textContent = state.serviceName;
+        summaryServicePrice.textContent = "$" + state.servicePrice;
+        summaryWindowVal.textContent = state.day + " · " + state.window;
+        summaryTotalAmount.textContent = "$" + total;
+        submitBtn.textContent = "Request house-call visit — $" + total;
+      }
+
+      function selectServiceById(id) {
+        serviceButtons.forEach(function (btn) {
+          var isMatch = btn.getAttribute("data-id") === id;
+          btn.setAttribute("aria-checked", isMatch ? "true" : "false");
+          if (isMatch) {
+            state.serviceId = id;
+            state.serviceName = btn.getAttribute("data-name");
+            state.servicePrice = parseInt(btn.getAttribute("data-price"), 10);
+          }
+        });
+        updateSummary();
+      }
+
+      function highlightZone(zone) {
+        routeItems.forEach(function (item) {
+          if (item.getAttribute("data-zone") === zone) {
+            item.classList.add("is-highlighted");
+          } else {
+            item.classList.remove("is-highlighted");
+          }
+        });
+      }
+
+      function selectFirstDayForZone(zone) {
+        for (var i = 0; i < dayButtons.length; i++) {
+          if (dayButtons[i].getAttribute("data-zone") === zone) {
+            dayButtons.forEach(function (b) { b.setAttribute("aria-checked", "false"); });
+            dayButtons[i].setAttribute("aria-checked", "true");
+            state.day = dayButtons[i].getAttribute("data-day");
+            updateSummary();
+            break;
+          }
+        }
+      }
+
+      function checkAustinZip(rawZip, syncDay) {
+        var clean = (rawZip || "").replace(/\D/g, "").slice(0, 5);
+        state.zip = clean;
+        if (heroZipInput.value !== clean) heroZipInput.value = clean;
+        if (bookingZipInput.value !== clean) bookingZipInput.value = clean;
+
+        if (clean.length < 5) {
+          heroCoverageBanner.className = "coverage-banner is-neutral";
+          heroCoverageBanner.innerHTML = "<strong>Enter a 5-digit Austin ZIP code</strong>Check which route days Dr. Maya Osei visits your neighbourhood.";
+          highlightZone("");
+          return;
+        }
+
+        var match = AUSTIN_ZIPS[clean];
+        if (match) {
+          heroCoverageBanner.className = "coverage-banner is-success";
+          heroCoverageBanner.innerHTML =
+            "<strong>Covered · " + match.area + " (" + clean + ")</strong>" +
+            "Standard $35 house-call travel fee. Regular route: " + match.days + " with 90-minute arrival windows.";
+          highlightZone(match.zone);
+          if (syncDay) {
+            selectFirstDayForZone(match.zone);
+          }
+        } else if (clean.indexOf("787") === 0) {
+          heroCoverageBanner.className = "coverage-banner is-success";
+          heroCoverageBanner.innerHTML =
+            "<strong>Austin ZIP (" + clean + ") · Covered by request</strong>" +
+            "Standard $35 house-call travel fee. Submit your preferred day or call (512) 555-0184.";
+          highlightZone("central");
+        } else {
+          heroCoverageBanner.className = "coverage-banner is-warning";
+          heroCoverageBanner.innerHTML =
+            "<strong>Outside standard Austin routes (" + clean + ")</strong>" +
+            "Call (512) 555-0184 and Dr. Osei’s clinic will confirm if we can add your address to a nearby route.";
+          highlightZone("");
+        }
+      }
+
+      serviceButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          selectServiceById(btn.getAttribute("data-id"));
+        });
+      });
+
+      dayButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          dayButtons.forEach(function (b) { b.setAttribute("aria-checked", "false"); });
+          btn.setAttribute("aria-checked", "true");
+          state.day = btn.getAttribute("data-day");
+          highlightZone(btn.getAttribute("data-zone"));
+          updateSummary();
+        });
+      });
+
+      windowButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          if (btn.disabled) return;
+          windowButtons.forEach(function (b) { b.setAttribute("aria-checked", "false"); });
+          btn.setAttribute("aria-checked", "true");
+          state.window = btn.getAttribute("data-window");
+          updateSummary();
+        });
+      });
+
+      speciesButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          speciesButtons.forEach(function (b) { b.setAttribute("aria-checked", "false"); });
+          btn.setAttribute("aria-checked", "true");
+          state.species = btn.getAttribute("data-species");
+        });
+      });
+
+      tableSelectButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          selectServiceById(btn.getAttribute("data-select-service"));
+          var bookSection = document.getElementById("book");
+          if (bookSection) {
+            bookSection.scrollIntoView({ behavior: "smooth" });
+          }
+        });
+      });
+
+      heroZipBtn.addEventListener("click", function () {
+        checkAustinZip(heroZipInput.value, true);
+      });
+
+      heroZipInput.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          checkAustinZip(heroZipInput.value, true);
+        }
+      });
+
+      bookingZipInput.addEventListener("input", function () {
+        if (bookingZipInput.value.replace(/\D/g, "").length === 5) {
+          checkAustinZip(bookingZipInput.value, false);
+        }
+      });
+
+      bookingForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var petName = document.getElementById("pet-name").value.trim();
+        var ownerName = document.getElementById("owner-name").value.trim();
+        var ownerPhone = document.getElementById("owner-phone").value.trim();
+        var address = document.getElementById("street-address").value.trim();
+        var zip = bookingZipInput.value.trim();
+
+        var missing = [];
+        if (!petName) missing.push("pet name");
+        if (!ownerName) missing.push("your name");
+        if (!ownerPhone) missing.push("mobile phone");
+        if (!address) missing.push("street address");
+        if (zip.replace(/\D/g, "").length < 5) missing.push("5-digit Austin ZIP");
+
+        if (missing.length > 0) {
+          formError.textContent = "Please complete: " + missing.join(", ") + ".";
+          formError.classList.add("is-visible");
+          return;
+        }
+
+        formError.classList.remove("is-visible");
+        var total = state.servicePrice + TRAVEL_FEE;
+        var refCode = "HMV-" + String(Math.floor(1000 + Math.random() * 9000));
+
+        document.getElementById("confirm-ref").textContent = refCode;
+        document.getElementById("confirm-service").textContent = state.serviceName;
+        document.getElementById("confirm-pet").textContent = petName + " (" + state.species + ")";
+        document.getElementById("confirm-when").textContent = state.day + " · " + state.window;
+        document.getElementById("confirm-address").textContent = address + ", Austin, TX " + zip;
+        document.getElementById("confirm-total").textContent = "$" + total;
+
+        bookingFormWrap.classList.add("is-hidden");
+        confirmationPanel.classList.add("is-visible");
+      });
+
+      resetBookingBtn.addEventListener("click", function () {
+        confirmationPanel.classList.remove("is-visible");
+        bookingFormWrap.classList.remove("is-hidden");
+        bookingForm.reset();
+        bookingZipInput.value = state.zip || "78704";
+        updateSummary();
+      });
+
+      updateSummary();
+    })();
+  </script>
+</body>
+</html>
